@@ -1,0 +1,111 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isAuthenticated() && request.auth.uid == uid;
+    }
+
+    function isValidPhone(phone) {
+      return phone is string && phone.matches('^\\+[1-9]\\d{6,14}$');
+    }
+
+    // Public user profiles (authenticated users only; no FCM tokens stored here)
+    match /users/{uid} {
+      allow get: if isAuthenticated();
+      // Allow phone number search queries for authenticated users with reasonable limits
+      allow list: if isAuthenticated() && request.query.limit <= 25;
+
+      allow create: if isOwner(uid)
+        && request.resource.data.uid == uid
+        && isValidPhone(request.resource.data.phoneNumber)
+        && request.resource.data.phoneNumber == request.auth.token.phone_number
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() >= 1
+        && request.resource.data.displayName.size() <= 60;
+
+      allow update: if isOwner(uid)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.phoneNumber == resource.data.phoneNumber
+        && (!('displayName' in request.resource.data)
+            || (request.resource.data.displayName is string
+                && request.resource.data.displayName.size() >= 1
+                && request.resource.data.displayName.size() <= 60));
+
+      allow delete: if false;
+
+      // Private messaging document holding FCM device tokens
+      match /private/{docId} {
+        allow read, write: if isOwner(uid);
+      }
+
+      // User's saved contacts
+      match /contacts/{contactUid} {
+        allow read, write: if isOwner(uid);
+      }
+
+      // User's call history (written by Cloud Functions; user can read or delete entries)
+      match /callHistory/{callId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if false;
+      }
+    }
+
+    // Call signaling documents (created by initiateCall Cloud Function)
+    match /calls/{callId} {
+      function isCallParticipant() {
+        return isAuthenticated()
+          && (request.auth.uid == resource.data.callerId
+              || request.auth.uid == resource.data.calleeId);
+      }
+
+      function isCaller() {
+        return isAuthenticated() && request.auth.uid == resource.data.callerId;
+      }
+
+      function isCallee() {
+        return isAuthenticated() && request.auth.uid == resource.data.calleeId;
+      }
+
+      allow get: if isCallParticipant();
+      allow list: if false;
+      // Call creation is enforced through the initiateCall Cloud Function
+      allow create: if false;
+      allow delete: if false;
+
+      // Participants can update SDP offer/answer and status without changing identities
+      allow update: if isCallParticipant()
+        && request.resource.data.callId == resource.data.callId
+        && request.resource.data.callerId == resource.data.callerId
+        && request.resource.data.calleeId == resource.data.calleeId
+        && request.resource.data.type == resource.data.type
+        && (
+          (isCaller() && request.resource.data.answer == resource.data.answer)
+          || (isCallee() && request.resource.data.offer == resource.data.offer)
+        );
+
+      match /callerCandidates/{candidateId} {
+        allow read: if isAuthenticated()
+          && (request.auth.uid == get(/databases/$(database)/documents/calls/$(callId)).data.callerId
+              || request.auth.uid == get(/databases/$(database)/documents/calls/$(callId)).data.calleeId);
+        allow create: if isAuthenticated()
+          && request.auth.uid == get(/databases/$(database)/documents/calls/$(callId)).data.callerId;
+        allow update, delete: if false;
+      }
+
+      match /calleeCandidates/{candidateId} {
+        allow read: if isAuthenticated()
+          && (request.auth.uid == get(/databases/$(database)/documents/calls/$(callId)).data.callerId
+              || request.auth.uid == get(/databases/$(database)/documents/calls/$(callId)).data.calleeId);
+        allow create: if isAuthenticated()
+          && request.auth.uid == get(/databases/$(database)/documents/calls/$(callId)).data.calleeId;
+        allow update, delete: if false;
+      }
+    }
+  }
+}

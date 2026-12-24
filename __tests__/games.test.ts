@@ -1,0 +1,92 @@
+import { type BikeState, createBikeRace, steerBike, stepBikeRace } from '../src/games/bikeRace';
+import { createSnakeGame, type SnakeState, stepSnake } from '../src/games/snake';
+
+describe('snake', () => {
+  const base: SnakeState = {
+    snake: [
+      { x: 5, y: 5 },
+      { x: 4, y: 5 },
+      { x: 3, y: 5 },
+    ],
+    direction: 'right',
+    food: { x: 0, y: 0 },
+    score: 0,
+    over: false,
+  };
+
+  it('moves, and ignores a turn straight back', () => {
+    expect(stepSnake(base, 'left').snake[0]).toEqual({ x: 6, y: 5 });
+    expect(stepSnake(base, 'up').snake[0]).toEqual({ x: 5, y: 4 });
+    expect(stepSnake(base).snake).toHaveLength(3);
+  });
+
+  it('grows and scores on food, which never lands on the snake', () => {
+    const next = stepSnake({ ...base, food: { x: 6, y: 5 } }, 'right', () => 0.4);
+    expect(next.snake).toHaveLength(4);
+    expect(next.score).toBe(10);
+    expect(next.snake).not.toContainEqual(next.food);
+  });
+
+  it('ends at a wall and on itself, but may follow its own tail', () => {
+    let s = createSnakeGame();
+    for (let i = 0; i < 20; i += 1) {
+      s = stepSnake(s, 'right');
+    }
+    expect(s.over).toBe(true);
+
+    const square = [
+      { x: 5, y: 5 },
+      { x: 5, y: 6 },
+      { x: 4, y: 6 },
+      { x: 4, y: 5 },
+    ];
+    expect(stepSnake({ ...base, snake: square, direction: 'up' }, 'left').over).toBe(false);
+    const longer = [...square, { x: 3, y: 5 }];
+    expect(stepSnake({ ...base, snake: longer, direction: 'up' }, 'left').over).toBe(true);
+  });
+});
+
+describe('bike race', () => {
+  const withItem = (kind: 'car' | 'coin'): BikeState => ({
+    ...createBikeRace(),
+    items: [{ id: 1, kind, lane: 1, y: 0.8, color: 0 }],
+  });
+
+  it('crashes into a car only in the same lane', () => {
+    expect(stepBikeRace(withItem('car'), 0.016).over).toBe(true);
+    expect(stepBikeRace(steerBike(withItem('car'), 1), 0.016).over).toBe(false);
+  });
+
+  it('collects a coin once', () => {
+    const next = stepBikeRace(withItem('coin'), 0.016);
+    expect(next.coins).toBe(1);
+    expect(next.items).toHaveLength(0);
+  });
+
+  it('stays on the road', () => {
+    const left = steerBike(steerBike(steerBike(createBikeRace(), -1), -1), -1);
+    expect(left.lane).toBe(0);
+  });
+
+  it.each([1, 2, 3, 4, 5])('can always be survived (traffic %i)', seed => {
+    let rand = seed;
+    const random = () => {
+      rand = (rand * 16807) % 2147483647;
+      return rand / 2147483647;
+    };
+    let s = createBikeRace();
+    for (let i = 0; i < 60 * 90; i += 1) {
+      const next = s.items.filter(c => c.kind === 'car' && c.y < 0.95).sort((a, b) => b.y - a.y);
+      const blocked = next.filter(c => c.y === next[0].y).map(c => c.lane);
+      const free = [0, 1, 2].filter(l => !blocked.includes(l));
+      const target = free.sort((a, b) => Math.abs(a - s.lane) - Math.abs(b - s.lane))[0];
+      // A human-like reaction: at most one lane change every 0.15 s
+      const canSteer = i % 9 === 0 && (!next[0] || next[0].y > 0.1);
+      if (canSteer && target !== s.lane) {
+        s = steerBike(s, target > s.lane ? 1 : -1);
+      }
+      s = stepBikeRace(s, 1 / 60, random);
+    }
+    expect(s.over).toBe(false);
+  });
+});

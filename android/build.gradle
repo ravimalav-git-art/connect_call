@@ -1,0 +1,32 @@
+buildscript {
+    ext {
+        buildToolsVersion = "37.0.0"
+        minSdkVersion = 24
+        compileSdkVersion = 37
+        targetSdkVersion = 37
+        ndkVersion = "28.2.13676358"
+        kotlinVersion = "2.3.21"
+    }
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath("com.android.tools.build:gradle")
+        classpath("com.facebook.react:react-native-gradle-plugin")
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin")
+        classpath("com.google.gms:google-services:4.4.2")
+    }
+}
+
+apply plugin: "com.facebook.react.rootproject"
+
+subprojects { sub ->
+    sub.plugins.withId("com.android.library") {
+        sub.androidComponents.finalizeDsl { ext ->
+            if ((ext.compileSdk ?: 0) < rootProject.ext.compileSdkVersion) {
+                ext.compileSdk = rootProject.ext.compileSdkVersion
+            }
+        }
+    }
+}

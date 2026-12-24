@@ -1,0 +1,103 @@
+name: Build ConnectCall Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+permissions:
+  contents: write
+
+# Build one push at a time so an older build can never replace a newer release
+concurrency:
+  group: build-apk-${{ github.ref }}
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    env:
+      APP_VERSION_NAME: 1.0.${{ github.run_number }}
+      # Private code repo? Set variable UPDATE_REPO to a public "owner/repo" and
+      # secret UPDATE_REPO_TOKEN to a token that can write releases there.
+      UPDATE_REPO: ${{ vars.UPDATE_REPO || github.repository }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Java JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install JS dependencies
+        run: npm install --legacy-peer-deps
+
+      - name: Verify google-services.json exists
+        run: |
+          if [ ! -f android/app/google-services.json ]; then
+            echo "Missing android/app/google-services.json from Firebase Console."
+            exit 1
+          fi
+
+      # The offset keeps CI builds above versionCode 1 of manually built APKs
+      - name: Set version code
+        run: echo "APP_VERSION_CODE=$((GITHUB_RUN_NUMBER + 100))" >> "$GITHUB_ENV"
+
+      - name: Configure release signing key (optional)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::warning::No release keystore secret set; signing with the public debug key."
+            exit 0
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          {
+            echo "ORG_GRADLE_PROJECT_CONNECTCALL_UPLOAD_STORE_FILE=$RUNNER_TEMP/release.keystore"
+            echo "ORG_GRADLE_PROJECT_CONNECTCALL_UPLOAD_STORE_PASSWORD=$KEYSTORE_PASSWORD"
+            echo "ORG_GRADLE_PROJECT_CONNECTCALL_UPLOAD_KEY_ALIAS=$KEY_ALIAS"
+            echo "ORG_GRADLE_PROJECT_CONNECTCALL_UPLOAD_KEY_PASSWORD=$KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+
+      - name: Build Release APK
+        working-directory: android
+        run: ./gradlew assembleRelease
+
+      - name: Upload ConnectCall APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ConnectCall-APK
+          path: android/app/build/outputs/apk/release/app-release.apk
+
+      # Installed apps read version.json from the latest release to find updates
+      - name: Publish GitHub Release
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+        env:
+          GH_TOKEN: ${{ secrets.UPDATE_REPO_TOKEN || github.token }}
+        run: |
+          tag="v$APP_VERSION_NAME"
+          notes="$(git log -1 --pretty=%s)"
+          mkdir release
+          cp android/app/build/outputs/apk/release/app-release.apk release/ConnectCall.apk
+          jq -n \
+            --argjson versionCode "$APP_VERSION_CODE" \
+            --arg versionName "$APP_VERSION_NAME" \
+            --arg apkUrl "https://github.com/$UPDATE_REPO/releases/download/$tag/ConnectCall.apk" \
+            --arg notes "$notes" \
+            '{versionCode: $versionCode, versionName: $versionName, apkUrl: $apkUrl, notes: $notes}' \
+            > release/version.json
+          if gh release view "$tag" --repo "$UPDATE_REPO" > /dev/null 2>&1; then
+            gh release upload "$tag" release/* --repo "$UPDATE_REPO" --clobber
+          else
+            gh release create "$tag" release/* --repo "$UPDATE_REPO" \
+              --title "ConnectCall $APP_VERSION_NAME" --notes "$notes" --latest
+          fi
