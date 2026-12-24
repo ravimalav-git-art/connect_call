@@ -342,7 +342,7 @@ export const UserProfileScreen: React.FC<Props> = ({ route, navigation }) => {
             <View style={styles.detailMeta}>
               <Text style={styles.detailKey}>About & Notes</Text>
               <Text style={styles.detailVal}>
-                {details.notes || user.about || 'Available on ConnectCall'}
+                {details.notes || user.about || 'Available on YaarLine'}
               </Text>
             </View>
           </View>
@@ -384,7 +384,7 @@ export const UserProfileScreen: React.FC<Props> = ({ route, navigation }) => {
         <View style={styles.encryptionNote}>
           <ShieldCheck size={16} color={colors.primaryGlow} />
           <Text style={styles.encryptionText}>
-            ConnectCall ID: {user.uid.slice(0, 14)}... • WebRTC Media Encrypted
+            YaarLine ID: {user.uid.slice(0, 14)}... • WebRTC Media Encrypted
           </Text>
         </View>
       </ScrollView>

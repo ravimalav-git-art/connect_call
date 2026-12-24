@@ -132,7 +132,7 @@ export const UpdateProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             if (allowed) {
               startUpdate();
             } else {
-              setError('Allow ConnectCall to install apps, then tap Update again.');
+              setError('Allow YaarLine to install apps, then tap Update again.');
             }
           })
           .catch(() => {});

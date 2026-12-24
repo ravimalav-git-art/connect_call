@@ -39,7 +39,7 @@ export const SplashScreen: React.FC<Props> = ({ navigation }) => {
       </Animated.View>
 
       <Animated.View entering={FadeInDown.delay(180).duration(500)} style={styles.titleBlock}>
-        <Text style={styles.title}>ConnectCall</Text>
+        <Text style={styles.title}>YaarLine</Text>
         <Text style={styles.subtitle}>
           HD Calling • Screen Share • Chat • Steps • Weather
         </Text>

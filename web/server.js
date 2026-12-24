@@ -96,7 +96,7 @@ function sanitizeUser(user) {
     phoneNumber: user.phoneNumber,
     displayName: user.displayName,
     photoURL: user.photoURL || null,
-    about: user.about || 'Available on ConnectCall',
+    about: user.about || 'Available on YaarLine',
     isOnline: isUserOnline(user.uid),
     lastSeen: user.lastSeen || Date.now(),
     activeCallId: user.activeCallId || null,
@@ -345,7 +345,7 @@ const server = http.createServer(async (req, res) => {
       const stat = fs.statSync(found);
       res.writeHead(200, {
         'Content-Type': 'application/vnd.android.package-archive',
-        'Content-Disposition': 'attachment; filename="ConnectCall.apk"',
+        'Content-Disposition': 'attachment; filename="YaarLine.apk"',
         'Content-Length': String(stat.size),
       });
       if (req.method === 'HEAD') {
@@ -440,7 +440,7 @@ const server = http.createServer(async (req, res) => {
           phoneNumber: normalized,
           displayName: String(body.displayName || '').trim() || `User ${normalized.slice(-4)}`,
           photoURL: null,
-          about: 'Available on ConnectCall',
+          about: 'Available on YaarLine',
           lastSeen: now,
           activeCallId: null,
           createdAt: now,
@@ -467,7 +467,7 @@ const server = http.createServer(async (req, res) => {
         user.displayName = body.displayName.trim();
       }
       if (typeof body.about === 'string') {
-        user.about = body.about.trim() || 'Available on ConnectCall';
+        user.about = body.about.trim() || 'Available on YaarLine';
       }
       user.updatedAt = Date.now();
       saveDb();
@@ -541,7 +541,7 @@ const server = http.createServer(async (req, res) => {
         ? db.users[targetUid]
         : findUserByPhone(phoneNumber);
       if (!target) {
-        return sendJson(res, 404, { error: 'Target user not registered on ConnectCall.' });
+        return sendJson(res, 404, { error: 'Target user not registered on YaarLine.' });
       }
       if (target.uid === uid) {
         return sendJson(res, 400, { error: 'Cannot add yourself as a contact.' });
@@ -653,7 +653,7 @@ const server = http.createServer(async (req, res) => {
         receiver = findUserByPhone(toPhone);
       }
       if (!receiver) {
-        return sendJson(res, 404, { error: 'Recipient not found on ConnectCall.' });
+        return sendJson(res, 404, { error: 'Recipient not found on YaarLine.' });
       }
       if (receiver.uid === sender.uid) {
         return sendJson(res, 400, { error: 'Cannot message your own account.' });
@@ -743,7 +743,7 @@ const server = http.createServer(async (req, res) => {
       if (!callee) {
         return sendJson(res, 404, {
           code: 'not-found',
-          error: 'This number is not signed into ConnectCall yet. Open a 2nd phone/tab with this number to call it.',
+          error: 'This number is not signed into YaarLine yet. Open a 2nd phone/tab with this number to call it.',
         });
       }
 
@@ -995,5 +995,5 @@ server.on('upgrade', (req, socket) => {
 
 server.listen(PORT, () => {
   ensureDb();
-  console.log(`ConnectCall Web Server running at http://localhost:${PORT}`);
+  console.log(`YaarLine Web Server running at http://localhost:${PORT}`);
 });

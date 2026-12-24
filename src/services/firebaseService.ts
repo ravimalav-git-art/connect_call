@@ -76,9 +76,9 @@ function mapUserDoc(docSnap: DocumentSnapshot<DocumentData>): UserProfile | null
   return {
     uid: docSnap.id,
     phoneNumber: String(data.phoneNumber ?? ''),
-    displayName: String(data.displayName ?? 'ConnectCall User'),
+    displayName: String(data.displayName ?? 'YaarLine User'),
     photoURL: typeof data.photoURL === 'string' ? data.photoURL : null,
-    about: typeof data.about === 'string' ? data.about : 'Available on ConnectCall',
+    about: typeof data.about === 'string' ? data.about : 'Available on YaarLine',
     isOnline: Boolean(data.isOnline),
     lastSeen: toEpochMs(data.lastSeen),
     activeCallId: typeof data.activeCallId === 'string' ? data.activeCallId : null,
@@ -130,7 +130,7 @@ export async function upsertUserProfile(params: {
     phoneNumber: normalizePhoneNumber(params.phoneNumber),
     displayName: params.displayName.trim(),
     photoURL: params.photoURL,
-    about: params.about?.trim() || 'Available on ConnectCall',
+    about: params.about?.trim() || 'Available on YaarLine',
     isOnline: true,
     lastSeen: now,
     activeCallId: existing.exists()

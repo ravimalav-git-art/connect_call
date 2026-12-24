@@ -1,6 +1,6 @@
 {
-  "name": "ConnectCall",
-  "short_name": "ConnectCall",
+  "name": "YaarLine",
+  "short_name": "YaarLine",
   "description": "Real-time HD Audio & Video Calling App",
   "start_url": "/?embed=1",
   "display": "standalone",

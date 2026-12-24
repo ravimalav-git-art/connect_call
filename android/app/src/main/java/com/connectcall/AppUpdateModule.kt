@@ -22,7 +22,7 @@ import kotlin.concurrent.thread
 /** Own subclass so the manifest entry never clashes with a FileProvider from another library. */
 class UpdateFileProvider : FileProvider()
 
-/** Downloads a newer ConnectCall APK and hands it to the Android package installer. */
+/** Downloads a newer YaarLine APK and hands it to the Android package installer. */
 class AppUpdateModule(private val reactContext: ReactApplicationContext) :
   ReactContextBaseJavaModule(reactContext) {
 
@@ -32,7 +32,7 @@ class AppUpdateModule(private val reactContext: ReactApplicationContext) :
     get() = File(reactContext.cacheDir, "updates")
 
   private val apkFile: File
-    get() = File(updatesDir, "ConnectCall.apk")
+    get() = File(updatesDir, "YaarLine.apk")
 
   override fun getName(): String = "AppUpdateModule"
 

@@ -51,7 +51,7 @@ export const SettingsScreen: React.FC = () => {
   };
 
   const handleLogout = () => {
-    Alert.alert('Sign Out', 'Are you sure you want to sign out of ConnectCall?', [
+    Alert.alert('Sign Out', 'Are you sure you want to sign out of YaarLine?', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Sign Out',
@@ -185,7 +185,7 @@ export const SettingsScreen: React.FC = () => {
           <Shield size={20} color={colors.primaryLight} />
           <View style={styles.rowBody}>
             <Text style={styles.rowTitle}>Share Online Status</Text>
-            <Text style={styles.rowSub}>Show when you are active on ConnectCall</Text>
+            <Text style={styles.rowSub}>Show when you are active on YaarLine</Text>
           </View>
           <Switch
             value={settings.showOnlineStatus}

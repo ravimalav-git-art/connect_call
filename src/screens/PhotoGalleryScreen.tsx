@@ -98,7 +98,7 @@ export const PhotoGalleryScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   const handleDelete = (item: GalleryPhoto) => {
-    Alert.alert('Delete Photo', 'Remove this photo from ConnectCall gallery?', [
+    Alert.alert('Delete Photo', 'Remove this photo from YaarLine gallery?', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',

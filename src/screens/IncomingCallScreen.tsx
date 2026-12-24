@@ -79,8 +79,8 @@ export const IncomingCallScreen: React.FC<Props> = ({ route, navigation }) => {
         )}
         <Text style={styles.badgeText}>
           {payload.callType === 'video'
-            ? 'Incoming ConnectCall Video'
-            : 'Incoming ConnectCall Audio'}
+            ? 'Incoming YaarLine Video'
+            : 'Incoming YaarLine Audio'}
         </Text>
       </View>
 

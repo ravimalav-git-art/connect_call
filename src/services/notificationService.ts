@@ -43,7 +43,7 @@ export async function ensureNotificationChannels(): Promise<void> {
   await notifee.createChannel({
     id: ONGOING_CALL_CHANNEL_ID,
     name: 'Ongoing Calls',
-    description: 'Active ConnectCall session indicator',
+    description: 'Active YaarLine session indicator',
     importance: AndroidImportance.LOW,
     visibility: AndroidVisibility.PUBLIC,
   });
@@ -59,20 +59,20 @@ export async function setupCallKeep(enableNativeUi = true): Promise<boolean> {
   try {
     await RNCallKeep.setup({
       ios: {
-        appName: 'ConnectCall',
+        appName: 'YaarLine',
         supportsVideo: true,
       },
       android: {
         alertTitle: 'Phone Account Permission',
-        alertDescription: 'ConnectCall needs call integration permissions to handle incoming calls.',
+        alertDescription: 'YaarLine needs call integration permissions to handle incoming calls.',
         cancelButton: 'Cancel',
         okButton: 'Allow',
         additionalPermissions: [],
         selfManaged: true,
         foregroundService: {
           channelId: ONGOING_CALL_CHANNEL_ID,
-          channelName: 'ConnectCall Active Call',
-          notificationTitle: 'ConnectCall call in progress',
+          channelName: 'YaarLine Active Call',
+          notificationTitle: 'YaarLine call in progress',
         },
       },
     });

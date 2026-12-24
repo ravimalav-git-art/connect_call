@@ -224,7 +224,7 @@ export const ChatScreen: React.FC<Props> = ({ route, navigation }) => {
           if (found[0]) {
             navigation.push('Chat', { peer: { ...found[0], displayName: name } });
           } else {
-            Alert.alert('Not Found', 'This number cannot be reached on ConnectCall.');
+            Alert.alert('Not Found', 'This number cannot be reached on YaarLine.');
           }
         },
       },

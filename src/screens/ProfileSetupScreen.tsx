@@ -28,7 +28,7 @@ export const ProfileSetupScreen: React.FC<Props> = ({ route, navigation }) => {
   const { firebaseUser, profile, updateLocalProfile } = useAuth();
 
   const [displayName, setDisplayName] = useState(profile?.displayName ?? '');
-  const [about, setAbout] = useState(profile?.about ?? 'Available on ConnectCall');
+  const [about, setAbout] = useState(profile?.about ?? 'Available on YaarLine');
   const [localAvatarUri, setLocalAvatarUri] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -96,7 +96,7 @@ export const ProfileSetupScreen: React.FC<Props> = ({ route, navigation }) => {
           {isEditing ? 'Edit Your Profile' : 'Set Up Your Profile'}
         </Text>
         <Text style={styles.subtitle}>
-          People you call on ConnectCall will see your name and profile photo.
+          People you call on YaarLine will see your name and profile photo.
         </Text>
 
         <TouchableOpacity onPress={handlePickPhoto} style={styles.avatarContainer}>
@@ -128,7 +128,7 @@ export const ProfileSetupScreen: React.FC<Props> = ({ route, navigation }) => {
           <TextInput
             value={about}
             onChangeText={setAbout}
-            placeholder="Available on ConnectCall"
+            placeholder="Available on YaarLine"
             placeholderTextColor={colors.textMuted}
             style={styles.input}
             maxLength={80}

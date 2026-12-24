@@ -9,7 +9,7 @@ export interface AppEnvConfig {
 }
 
 /**
- * Runtime configuration for ConnectCall.
+ * Runtime configuration for YaarLine.
  * Keep secrets (like Firebase Admin credentials) strictly in Cloud Functions, never here.
  * For production TURN relay, populate turnServerUrl/turnUsername/turnCredential via
  * Cloud Function `getIceServers` (preferred) or build-time env injection.

@@ -79,7 +79,7 @@ export async function capturePhotoWithCamera(locationLabel?: string): Promise<{
   const item: GalleryPhoto = {
     id: `photo_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
     uri: asset.uri,
-    fileName: asset.fileName || `ConnectCall_${Date.now()}.jpg`,
+    fileName: asset.fileName || `YaarLine_${Date.now()}.jpg`,
     width: asset.width,
     height: asset.height,
     createdAt: Date.now(),

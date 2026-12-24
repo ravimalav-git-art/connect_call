@@ -147,7 +147,7 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({ children
           navigateTo('IncomingCall', { payload });
           Alert.alert(
             'Permissions Required',
-            `ConnectCall needs ${payload.callType === 'video' ? 'Camera and Microphone' : 'Microphone'} permission to answer this call.`,
+            `YaarLine needs ${payload.callType === 'video' ? 'Camera and Microphone' : 'Microphone'} permission to answer this call.`,
           );
           return;
         }
@@ -440,7 +440,7 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (!granted) {
         Alert.alert(
           'Permissions Required',
-          `ConnectCall needs ${params.callType === 'video' ? 'Camera and Microphone' : 'Microphone'} permission to place this call.`,
+          `YaarLine needs ${params.callType === 'video' ? 'Camera and Microphone' : 'Microphone'} permission to place this call.`,
         );
         return;
       }

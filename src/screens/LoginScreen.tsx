@@ -88,7 +88,7 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
           <View style={styles.brandWrap}>
             <AnimatedBrandIcon size={84} />
           </View>
-          <Text style={styles.title}>ConnectCall</Text>
+          <Text style={styles.title}>YaarLine</Text>
           <Text style={styles.subtitle}>
             Sign in with any mobile number for HD audio, video, screen share & real-time chat.
           </Text>

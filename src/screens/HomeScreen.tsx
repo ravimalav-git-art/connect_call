@@ -315,7 +315,7 @@ export const HomeScreen: React.FC = () => {
         <View style={styles.brandRow}>
           <AnimatedBrandIcon size={40} />
           <View>
-            <Text style={styles.brand}>ConnectCall</Text>
+            <Text style={styles.brand}>YaarLine</Text>
             <View style={styles.networkPill}>
               <View
                 style={[
