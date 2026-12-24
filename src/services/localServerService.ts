@@ -3,6 +3,7 @@ import type {
   CallHistoryItem,
   CallStatus,
   CallType,
+  ChatAttachment,
   ChatMessage,
   ChatThread,
   Contact,
@@ -1000,11 +1001,14 @@ export async function sendChatMessageServer(params: {
   fromUid: string;
   toUid: string;
   text: string;
+  /** Files are stored under the message id, so the id is chosen before sending. */
+  id?: string;
+  attachment?: ChatAttachment;
 }): Promise<ChatMessage> {
   if (!isCloudMode()) {
     const res = await apiRequest<{ message: ChatMessage }>('/api/chats/send', {
       method: 'POST',
-      body: JSON.stringify(params),
+      body: JSON.stringify({ fromUid: params.fromUid, toUid: params.toUid, text: params.text }),
     });
     return res.message;
   }
@@ -1012,13 +1016,14 @@ export async function sendChatMessageServer(params: {
   const me = await loadSavedUserSession();
   const now = Date.now();
   const msg: ChatMessage = {
-    id: `msg_${now}_${Math.random().toString(36).slice(2, 8)}`,
+    id: params.id ?? `msg_${now}_${Math.random().toString(36).slice(2, 8)}`,
     chatKey: [params.fromUid, params.toUid].sort().join('__'),
     fromUid: params.fromUid,
     fromName: me?.displayName || 'ConnectCall User',
     fromPhone: me?.phoneNumber || '',
     toUid: params.toUid,
     text: params.text,
+    attachment: params.attachment,
     createdAt: now,
     readAt: null,
   };

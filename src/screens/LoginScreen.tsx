@@ -1,11 +1,10 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Server, ShieldCheck } from 'lucide-react-native';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
-  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -19,6 +18,8 @@ import { ENV } from '../config/env';
 import { useAuth } from '../context/AuthContext';
 import { DEFAULT_SERVER_URL, isCloudMode } from '../services/localServerService';
 import { otpErrorMessage, sendOtp } from '../services/otpService';
+import { requestInitialAppPermissions } from '../services/permissionsService';
+import { getAppInfo } from '../services/updateService';
 import { colors, radius, spacing, typography } from '../theme/theme';
 import type { RootStackParamList } from '../types/navigation';
 import { isValidE164Phone, normalizePhoneNumber } from '../utils/phone';
@@ -26,13 +27,20 @@ import { isValidE164Phone, normalizePhoneNumber } from '../utils/phone';
 type Props = NativeStackScreenProps<RootStackParamList, 'Login'>;
 
 export const LoginScreen: React.FC<Props> = ({ navigation }) => {
-  const { serverUrl, updateServerUrl } = useAuth();
+  const { serverUrl, updateServerUrl, loginLocal } = useAuth();
   const [countryCode, setCountryCode] = useState(ENV.defaultCountryCode);
   const [phoneInput, setPhoneInput] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [serverInput, setServerInput] = useState(serverUrl);
   const [showServerBox, setShowServerBox] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [testLogin, setTestLogin] = useState(false);
+
+  useEffect(() => {
+    getAppInfo()
+      .then(app => setTestLogin(app?.testLogin === true))
+      .catch(() => {});
+  }, []);
 
   const handleContinue = async () => {
     const raw = phoneInput.trim().startsWith('+')
@@ -51,13 +59,19 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
     setLoading(true);
     try {
       await updateServerUrl(serverInput);
+      if (testLogin) {
+        await loginLocal(normalized, displayName.trim() || undefined);
+        await requestInitialAppPermissions();
+        navigation.reset({ index: 0, routes: [{ name: 'MainTabs' }] });
+        return;
+      }
       await sendOtp(normalized);
       navigation.navigate('OtpVerification', {
         phoneNumber: normalized,
         displayName: displayName.trim() || undefined,
       });
     } catch (err) {
-      Alert.alert('Could Not Send OTP', otpErrorMessage(err));
+      Alert.alert(testLogin ? 'Login Failed' : 'Could Not Send OTP', otpErrorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -66,7 +80,7 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
   return (
     <KeyboardAvoidingView
       style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      behavior="padding">
       <ScrollView
         contentContainerStyle={styles.container}
         keyboardShouldPersistTaps="handled">
@@ -160,7 +174,7 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
             {loading ? (
               <ActivityIndicator color={colors.white} />
             ) : (
-              <Text style={styles.buttonText}>Send OTP</Text>
+              <Text style={styles.buttonText}>{testLogin ? 'Continue' : 'Send OTP'}</Text>
             )}
           </TouchableOpacity>
         </Animated.View>

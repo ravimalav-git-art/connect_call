@@ -87,3 +87,6 @@ yarn-error.log
 
 # Compiled Cloud Functions
 /firebase/functions/lib/
+
+# Built apps to share
+*.apk

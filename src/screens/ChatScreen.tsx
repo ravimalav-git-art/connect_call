@@ -1,10 +1,12 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { ArrowLeft, Phone, Send, Smile, Video } from 'lucide-react-native';
+import { ArrowLeft, Paperclip, Phone, Send, Smile, Video } from 'lucide-react-native';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  Alert,
   FlatList,
+  Keyboard,
   KeyboardAvoidingView,
-  Platform,
+  Linking,
   ScrollView,
   StyleSheet,
   Text,
@@ -12,20 +14,33 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { type AttachmentChoice, AttachmentMenu } from '../components/AttachmentMenu';
 import { Avatar } from '../components/Avatar';
+import { MessageAttachment } from '../components/MessageAttachment';
 import { useAuth } from '../context/AuthContext';
 import { useCall } from '../context/CallContext';
+import {
+  attachmentText,
+  getMyLocation,
+  newMessageId,
+  pickContact,
+  pickDocument,
+  pickPhoto,
+} from '../services/attachmentService';
 import {
   fetchChatMessagesServer,
   markChatReadServer,
   realtimeHub,
+  searchUsersServer,
   sendChatMessageServer,
   sendTypingServer,
 } from '../services/localServerService';
+import { requestLocationPermission } from '../services/weatherService';
 import { colors, spacing, typography } from '../theme/theme';
-import type { ChatMessage } from '../types/models';
+import type { ChatAttachment, ChatMessage } from '../types/models';
 import type { RootStackParamList } from '../types/navigation';
-import { formatLastSeen } from '../utils/phone';
+import { formatLastSeen, normalizePhoneNumber } from '../utils/phone';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Chat'>;
 
@@ -44,6 +59,8 @@ export const ChatScreen: React.FC<Props> = ({ route, navigation }) => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState('');
   const [showEmoji, setShowEmoji] = useState(false);
+  const [showAttach, setShowAttach] = useState(false);
+  const insets = useSafeAreaInsets();
   const [isPeerTyping, setIsPeerTyping] = useState(false);
 
   const listRef = useRef<FlatList<ChatMessage>>(null);
@@ -85,7 +102,7 @@ export const ChatScreen: React.FC<Props> = ({ route, navigation }) => {
             markChatReadServer(profile.uid, initialPeer.uid);
           }
         }
-      } else if (event === 'chat_typing' && data?.fromUid === initialPeer.uid) {
+      } else if ((event === 'chat_typing' || event === 'typing') && data?.fromUid === initialPeer.uid) {
         if (typingTimerRef.current) {
           clearTimeout(typingTimerRef.current);
           typingTimerRef.current = null;
@@ -94,10 +111,13 @@ export const ChatScreen: React.FC<Props> = ({ route, navigation }) => {
         if (data.isTyping) {
           typingTimerRef.current = setTimeout(() => setIsPeerTyping(false), 2800);
         }
-      } else if (event === 'messages_read' && data?.byUid === initialPeer.uid) {
+      } else if (
+        event === 'messages_read' &&
+        (data?.byUid ?? data?.readerUid) === initialPeer.uid
+      ) {
         setMessages(prev =>
           prev.map(m =>
-            m.fromUid === profile.uid && !m.readAt ? { ...m, readAt: data.readAt } : m,
+            m.fromUid === profile.uid && !m.readAt ? { ...m, readAt: data.readAt ?? Date.now() } : m,
           ),
         );
       } else if (event === 'presence' && data?.uid === initialPeer.uid) {
@@ -140,6 +160,77 @@ export const ChatScreen: React.FC<Props> = ({ route, navigation }) => {
     }
   };
 
+  const pickAttachment = async (
+    choice: AttachmentChoice,
+    id: string,
+  ): Promise<ChatAttachment | null> => {
+    switch (choice) {
+      case 'camera':
+      case 'gallery':
+        return pickPhoto(id, choice);
+      case 'document':
+        return pickDocument(id);
+      case 'contact':
+        return pickContact();
+      case 'location':
+        if (!(await requestLocationPermission())) {
+          throw new Error('Location permission is needed to share your location.');
+        }
+        return getMyLocation();
+    }
+  };
+
+  const sendAttachment = async (choice: AttachmentChoice) => {
+    if (!profile) {
+      return;
+    }
+    const id = newMessageId();
+    try {
+      const attachment = await pickAttachment(choice, id);
+      if (attachment) {
+        await sendChatMessageServer({
+          id,
+          fromUid: profile.uid,
+          toUid: peer.uid,
+          text: attachmentText(attachment),
+          attachment,
+        });
+      }
+    } catch (err) {
+      Alert.alert('Not Sent', err instanceof Error ? err.message : 'Please try again.');
+    }
+  };
+
+  const handleChooseAttachment = (choice: AttachmentChoice) => {
+    setShowAttach(false);
+    if (choice === 'location') {
+      Alert.alert('Share Location', `Send your current location to ${peer.displayName}?`, [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Send', onPress: () => sendAttachment(choice) },
+      ]);
+    } else {
+      sendAttachment(choice);
+    }
+  };
+
+  const handleContactPress = (name: string, phone: string) => {
+    Alert.alert(name, phone, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Phone Dialer', onPress: () => Linking.openURL(`tel:${phone}`).catch(() => {}) },
+      {
+        text: 'Chat Here',
+        onPress: async () => {
+          const found = await searchUsersServer(normalizePhoneNumber(phone), profile?.uid ?? '');
+          if (found[0]) {
+            navigation.push('Chat', { peer: { ...found[0], displayName: name } });
+          } else {
+            Alert.alert('Not Found', 'This number cannot be reached on ConnectCall.');
+          }
+        },
+      },
+    ]);
+  };
+
   const subStatus = isPeerTyping
     ? 'typing...'
     : peer.isOnline
@@ -147,9 +238,8 @@ export const ChatScreen: React.FC<Props> = ({ route, navigation }) => {
       : formatLastSeen(peer.lastSeen ?? 0);
 
   return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    // The app draws edge to edge, so Android does not shrink the screen for the keyboard
+    <KeyboardAvoidingView style={styles.container} behavior="padding">
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
           <ArrowLeft size={21} color={colors.textPrimary} />
@@ -212,7 +302,15 @@ export const ChatScreen: React.FC<Props> = ({ route, navigation }) => {
           return (
             <View style={[styles.msgRow, isMe ? styles.msgRowMe : styles.msgRowPeer]}>
               <View style={[styles.bubble, isMe ? styles.bubbleMe : styles.bubblePeer]}>
-                <Text style={styles.bubbleText}>{item.text}</Text>
+                {item.attachment ? (
+                  <MessageAttachment
+                    msg={item}
+                    isMe={isMe}
+                    onContactPress={handleContactPress}
+                  />
+                ) : (
+                  <Text style={styles.bubbleText}>{item.text}</Text>
+                )}
                 <View style={styles.metaRow}>
                   <Text style={styles.timeText}>{timeStr}</Text>
                   {isMe && (
@@ -249,10 +347,15 @@ export const ChatScreen: React.FC<Props> = ({ route, navigation }) => {
         </View>
       )}
 
-      <View style={styles.composer}>
+      {showAttach && <AttachmentMenu onChoose={handleChooseAttachment} />}
+
+      <View style={[styles.composer, { paddingBottom: spacing.sm + insets.bottom }]}>
         <View style={styles.inputWrap}>
           <TouchableOpacity
-            onPress={() => setShowEmoji(prev => !prev)}
+            onPress={() => {
+              setShowAttach(false);
+              setShowEmoji(prev => !prev);
+            }}
             style={styles.smileBtn}>
             <Smile
               size={21}
@@ -268,6 +371,16 @@ export const ChatScreen: React.FC<Props> = ({ route, navigation }) => {
             returnKeyType="send"
             onSubmitEditing={handleSend}
           />
+          <TouchableOpacity
+            onPress={() => {
+              Keyboard.dismiss();
+              setShowEmoji(false);
+              setShowAttach(prev => !prev);
+            }}
+            style={styles.attachBtn}
+            accessibilityLabel="Attach">
+            <Paperclip size={20} color={showAttach ? colors.primaryLight : colors.textSecondary} />
+          </TouchableOpacity>
         </View>
         <TouchableOpacity onPress={handleSend} style={styles.sendBtn}>
           <Send size={19} color={colors.white} />
@@ -411,7 +524,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm,
     padding: spacing.sm,
-    paddingBottom: spacing.md,
     backgroundColor: colors.surface,
     borderTopWidth: 1,
     borderTopColor: colors.border,
@@ -426,6 +538,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     paddingHorizontal: 10,
+  },
+  attachBtn: {
+    padding: 6,
   },
   smileBtn: {
     marginRight: 6,

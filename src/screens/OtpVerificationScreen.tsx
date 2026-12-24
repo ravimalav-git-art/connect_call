@@ -5,7 +5,6 @@ import {
   ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
-  Platform,
   StyleSheet,
   Text,
   TextInput,
@@ -100,7 +99,7 @@ export const OtpVerificationScreen: React.FC<Props> = ({ route, navigation }) =>
   return (
     <KeyboardAvoidingView
       style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      behavior="padding">
       <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
         <ArrowLeft size={22} color={colors.textPrimary} />
       </TouchableOpacity>

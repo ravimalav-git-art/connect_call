@@ -11,6 +11,7 @@ import {
   setServerUrl as persistServerUrl,
   updateProfileServer,
 } from '../services/localServerService';
+import { startAttachmentTransfers } from '../services/attachmentService';
 import { signOutPhoneAuth } from '../services/otpService';
 import {
   DEFAULT_SETTINGS,
@@ -94,6 +95,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const subscription = AppState.addEventListener('change', handleAppStateChange);
     return () => subscription.remove();
   }, [profile]);
+
+  const uid = profile?.uid;
+  useEffect(() => (uid ? startAttachmentTransfers(uid) : undefined), [uid]);
 
   const updateServerUrl = useCallback(async (url: string) => {
     const clean = await persistServerUrl(url);

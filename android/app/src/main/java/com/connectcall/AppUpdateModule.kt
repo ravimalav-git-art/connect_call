@@ -43,6 +43,7 @@ class AppUpdateModule(private val reactContext: ReactApplicationContext) :
         putInt("versionCode", BuildConfig.VERSION_CODE)
         putString("versionName", BuildConfig.VERSION_NAME)
         putString("updateRepo", BuildConfig.UPDATE_REPO)
+        putBoolean("testLogin", BuildConfig.TEST_LOGIN)
       },
     )
   }

@@ -465,13 +465,11 @@ export class WebRTCService {
   }
 
   public async stopScreenShare(): Promise<void> {
-    if (this.screenStream) {
-      this.screenStream.getTracks().forEach(t => t.stop());
-      this.screenStream.release();
-      this.screenStream = null;
-    }
+    const finished = this.screenStream;
+    this.screenStream = null;
     this.isScreenSharing = false;
 
+    // Switch back to the camera first; only then is the screen track unused
     if (this.pc && this.localStream) {
       const camTrack = this.localStream.getVideoTracks()[0] ?? null;
       const videoSender = this.pc
@@ -480,6 +478,10 @@ export class WebRTCService {
       if (videoSender && camTrack) {
         await videoSender.replaceTrack(camTrack).catch(() => {});
       }
+    }
+    if (finished) {
+      finished.getTracks().forEach(t => t.stop());
+      finished.release();
     }
 
     if (this.localStream) {

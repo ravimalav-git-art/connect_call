@@ -5,6 +5,8 @@ export interface AppInfo {
   versionName: string;
   /** GitHub "owner/repo" that hosts the releases. Empty in local builds. */
   updateRepo: string;
+  /** True in builds without Firebase, which log in without OTP. */
+  testLogin?: boolean;
 }
 
 export interface UpdateInfo {

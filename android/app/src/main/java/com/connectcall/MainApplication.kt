@@ -6,6 +6,7 @@ import com.facebook.react.ReactApplication
 import com.facebook.react.ReactHost
 import com.facebook.react.ReactNativeApplicationEntryPoint.loadReactNative
 import com.facebook.react.defaults.DefaultReactHost.getDefaultReactHost
+import com.oney.WebRTCModule.WebRTCModuleOptions
 
 class MainApplication : Application(), ReactApplication {
 
@@ -17,12 +18,15 @@ class MainApplication : Application(), ReactApplication {
           add(PedometerPackage())
           add(LocationPackage())
           add(AppUpdatePackage())
+          add(AttachmentPackage())
         },
     )
   }
 
   override fun onCreate() {
     super.onCreate()
+    // Android 10+ allows screen sharing only while this foreground service runs
+    WebRTCModuleOptions.getInstance().enableMediaProjectionService = true
     loadReactNative(this)
   }
 }

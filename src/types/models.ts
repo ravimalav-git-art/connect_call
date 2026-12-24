@@ -92,6 +92,18 @@ export interface IceServerConfig {
   credential?: string;
 }
 
+export type ChatAttachment =
+  | {
+      kind: 'image' | 'file';
+      name: string;
+      size: number;
+      mime: string;
+      width?: number;
+      height?: number;
+    }
+  | { kind: 'contact'; name: string; phone: string }
+  | { kind: 'location'; latitude: number; longitude: number };
+
 export interface ChatMessage {
   id: string;
   chatKey: string;
@@ -100,6 +112,7 @@ export interface ChatMessage {
   fromPhone?: string;
   toUid: string;
   text: string;
+  attachment?: ChatAttachment;
   createdAt: number;
   readAt: number | null;
 }

@@ -85,6 +85,8 @@ android {
         // Set by .github/workflows/build-apk.yml; local builds keep the defaults
         versionCode((System.getenv("APP_VERSION_CODE") ?: "1").toInteger())
         versionName(System.getenv("APP_VERSION_NAME") ?: "1.0")
+        // Login without OTP, until Firebase is set up (see .github/workflows/build-apk.yml)
+        buildConfigField("boolean", "TEST_LOGIN", "${System.getenv("CONNECTCALL_TEST_LOGIN") == "1"}")
         // GitHub "owner/repo" the app checks for new releases; empty turns updates off
         buildConfigField("String", "UPDATE_REPO", "\"${System.getenv("UPDATE_REPO") ?: ""}\"")
         manifestPlaceholders = [usesCleartextTraffic: "true"]
