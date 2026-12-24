@@ -121,6 +121,7 @@ export const WeatherScreen: React.FC = () => {
         setCity(gpsCity);
         setCityResults([]);
         await loadCityWeather(gpsCity);
+        return true;
       } catch (err: any) {
         if (!silent) {
           const code = String(err?.code || err?.message || '');
@@ -147,6 +148,7 @@ export const WeatherScreen: React.FC = () => {
             );
           }
         }
+        return false;
       } finally {
         setLocating(false);
       }
@@ -169,9 +171,8 @@ export const WeatherScreen: React.FC = () => {
       if (cached) {
         setForecast(cached);
       }
-      if (gpsOn) {
-        handleUseCurrentLocation(true);
-      } else {
+      const located = gpsOn && (await handleUseCurrentLocation(true));
+      if (!located && mounted) {
         loadCityWeather(savedCity);
       }
     })();

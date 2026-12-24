@@ -4,6 +4,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
 import { AnimatedBrandIcon } from '../components/AnimatedBrandIcon';
 import { useAuth } from '../context/AuthContext';
+import { askLocationOnFirstRun } from '../services/weatherService';
 import { colors, spacing, typography } from '../theme/theme';
 import type { RootStackParamList } from '../types/navigation';
 
@@ -17,7 +18,12 @@ export const SplashScreen: React.FC<Props> = ({ navigation }) => {
       return;
     }
 
-    const timer = setTimeout(() => {
+    let active = true;
+    const timer = setTimeout(async () => {
+      await askLocationOnFirstRun();
+      if (!active) {
+        return;
+      }
       if (!firebaseUser) {
         navigation.replace('Login');
       } else if (!profile) {
@@ -29,7 +35,10 @@ export const SplashScreen: React.FC<Props> = ({ navigation }) => {
       }
     }, 650);
 
-    return () => clearTimeout(timer);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
   }, [firebaseUser, profile, initializing, navigation]);
 
   return (
@@ -39,7 +48,7 @@ export const SplashScreen: React.FC<Props> = ({ navigation }) => {
       </Animated.View>
 
       <Animated.View entering={FadeInDown.delay(180).duration(500)} style={styles.titleBlock}>
-        <Text style={styles.title}>YaarLine</Text>
+        <Text style={styles.title}>NEXORA</Text>
         <Text style={styles.subtitle}>
           HD Calling • Screen Share • Chat • Steps • Weather
         </Text>

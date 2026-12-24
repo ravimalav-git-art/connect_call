@@ -136,12 +136,12 @@
             <div class="shell-brand">
               <div class="shell-logo">${ICONS.phone}</div>
               <div>
-                <div class="shell-title">YaarLine</div>
+                <div class="shell-title">NEXORA</div>
                 <div class="shell-sub">Dynamic WebRTC Audio &amp; Video Calling App</div>
               </div>
             </div>
             <div class="shell-controls">
-              <a class="shell-btn" href="/download/apk" download="YaarLine.apk" style="text-decoration:none;">
+              <a class="shell-btn" href="/download/apk" download="NEXORA.apk" style="text-decoration:none;">
                 ${ICONS.smartphone} Download APK
               </a>
               <span class="pill-badge" id="shell-phone-url" title="Open this link on your phone (same Wi-Fi)">
@@ -1331,7 +1331,7 @@
         <div class="login-wrap">
           <div class="login-header">
             <div class="icon-circle">${ICONS.phone}</div>
-            <div class="login-title">YaarLine</div>
+            <div class="login-title">NEXORA</div>
             <div class="login-sub">
               Sign in with any mobile number to place real-time HD audio &amp; video calls.
             </div>
@@ -1361,7 +1361,7 @@
             />
 
             <button class="btn-primary" type="submit" id="login-submit">
-              Continue to YaarLine
+              Continue to NEXORA
             </button>
             <div class="helper-note">
               Dynamic session for Phone ${esc(slot)}. You can log in with any number and call any active number live.
@@ -1454,7 +1454,7 @@
         }
 
         <div class="section-header" style="margin-top:18px;">
-          <span class="section-title">Active YaarLine Directory</span>
+          <span class="section-title">Active NEXORA Directory</span>
           <span class="section-link" style="color:var(--text-secondary);font-weight:500;">${state.directory.filter(u => u.isOnline).length} online</span>
         </div>
 
@@ -1763,7 +1763,7 @@
                     .join('')
                 : `<div class="empty-state">${
                     state.hasSearched
-                      ? 'No registered YaarLine user matched that search.'
+                      ? 'No registered NEXORA user matched that search.'
                       : 'Enter a registered user’s mobile number or name to find and call them.'
                   }</div>`
           }
@@ -1783,7 +1783,7 @@
         <div class="call-top">
           <span class="call-tag">
             ${inc.callType === 'video' ? ICONS.video : ICONS.phone}
-            Incoming YaarLine ${inc.callType === 'video' ? 'Video' : 'Audio'}
+            Incoming NEXORA ${inc.callType === 'video' ? 'Video' : 'Audio'}
           </span>
         </div>
 
@@ -1822,7 +1822,7 @@
     return `
       <div class="call-overlay">
         <div class="call-top">
-          <span class="call-tag">YaarLine ${isVideo ? 'Video' : 'Audio'}</span>
+          <span class="call-tag">NEXORA ${isVideo ? 'Video' : 'Audio'}</span>
           <div class="call-timer" id="active-call-timer">${esc(statusText)}</div>
         </div>
 
@@ -2117,7 +2117,7 @@
         } catch (err) {
           showToast(err.message, { isError: true });
           btn.disabled = false;
-          btn.textContent = 'Continue to YaarLine';
+          btn.textContent = 'Continue to NEXORA';
         }
       };
       bindOverlayEvents();
@@ -2244,7 +2244,7 @@
       <div class="app-root">
         <header class="app-topbar">
           <div>
-            <div class="brand-name">YaarLine</div>
+            <div class="brand-name">NEXORA</div>
             <div class="brand-sub">${esc(formatPhone(state.user.phoneNumber))} • Online</div>
           </div>
           <div class="topbar-actions">

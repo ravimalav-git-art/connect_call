@@ -5,7 +5,6 @@ import {
   ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
-  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -28,7 +27,7 @@ export const ProfileSetupScreen: React.FC<Props> = ({ route, navigation }) => {
   const { firebaseUser, profile, updateLocalProfile } = useAuth();
 
   const [displayName, setDisplayName] = useState(profile?.displayName ?? '');
-  const [about, setAbout] = useState(profile?.about ?? 'Available on YaarLine');
+  const [about, setAbout] = useState(profile?.about ?? 'Available on NEXORA');
   const [localAvatarUri, setLocalAvatarUri] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -90,13 +89,13 @@ export const ProfileSetupScreen: React.FC<Props> = ({ route, navigation }) => {
   return (
     <KeyboardAvoidingView
       style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      behavior="padding">
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         <Text style={styles.title}>
           {isEditing ? 'Edit Your Profile' : 'Set Up Your Profile'}
         </Text>
         <Text style={styles.subtitle}>
-          People you call on YaarLine will see your name and profile photo.
+          People you call on NEXORA will see your name and profile photo.
         </Text>
 
         <TouchableOpacity onPress={handlePickPhoto} style={styles.avatarContainer}>
@@ -128,7 +127,7 @@ export const ProfileSetupScreen: React.FC<Props> = ({ route, navigation }) => {
           <TextInput
             value={about}
             onChangeText={setAbout}
-            placeholder="Available on YaarLine"
+            placeholder="Available on NEXORA"
             placeholderTextColor={colors.textMuted}
             style={styles.input}
             maxLength={80}

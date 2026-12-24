@@ -8,7 +8,7 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
-import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { colors } from '../theme/theme';
 
 interface AnimatedBrandIconProps {
@@ -77,23 +77,17 @@ export const AnimatedBrandIcon: React.FC<AnimatedBrandIconProps> = ({
           </Defs>
           <Rect x="4" y="4" width="56" height="56" rx="17" fill="url(#ccGrad)" />
           <Path
-            d="M42.5 38.2c-1.7 0-3.3-.3-4.9-.8-.5-.2-1.1 0-1.4.3l-3.1 3.1c-4.4-2.2-8-5.8-10.2-10.2l3.1-3.1c.4-.4.5-.9.3-1.4-.5-1.6-.8-3.2-.8-4.9 0-.9-.7-1.6-1.6-1.6H19c-.9 0-1.6.7-1.6 1.6 0 13.9 11.3 25.2 25.2 25.2.9 0 1.6-.7 1.6-1.6v-4.9c0-.9-.7-1.7-1.7-1.7z"
-            fill="#FFFFFF"
-          />
-          <Path
-            d="M36 18.5c5.2.6 9.3 4.7 9.9 9.9"
+            d="M20 46V18L44 46V18"
             stroke="#FFFFFF"
-            strokeWidth="2.8"
+            strokeWidth="6.8"
             strokeLinecap="round"
+            strokeLinejoin="round"
             fill="none"
           />
-          <Path
-            d="M36 24c2.4.5 4.2 2.3 4.7 4.7"
-            stroke="#FFFFFF"
-            strokeWidth="2.8"
-            strokeLinecap="round"
-            fill="none"
-          />
+          <Circle cx="20" cy="46" r="5.4" fill="#FFFFFF" />
+          <Circle cx="44" cy="18" r="5.4" fill="#FFFFFF" />
+          <Circle cx="20" cy="46" r="2.4" fill={colors.background} />
+          <Circle cx="44" cy="18" r="2.4" fill={colors.background} />
         </Svg>
       </Animated.View>
     </View>

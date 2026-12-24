@@ -1,4 +1,4 @@
-name: Build YaarLine Android APK
+name: Build NEXORA Android APK
 
 on:
   workflow_dispatch:
@@ -73,10 +73,10 @@ jobs:
         working-directory: android
         run: ./gradlew assembleRelease -PreactNativeArchitectures=armeabi-v7a,arm64-v8a
 
-      - name: Upload YaarLine APK artifact
+      - name: Upload NEXORA APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: YaarLine-APK
+          name: NEXORA-APK
           path: android/app/build/outputs/apk/release/app-release.apk
 
       # Installed apps read version.json from the latest release to find updates
@@ -88,11 +88,11 @@ jobs:
           tag="v$APP_VERSION_NAME"
           notes="$(git log -1 --pretty=%s)"
           mkdir release
-          cp android/app/build/outputs/apk/release/app-release.apk release/YaarLine.apk
+          cp android/app/build/outputs/apk/release/app-release.apk release/NEXORA.apk
           jq -n \
             --argjson versionCode "$APP_VERSION_CODE" \
             --arg versionName "$APP_VERSION_NAME" \
-            --arg apkUrl "https://github.com/$UPDATE_REPO/releases/download/$tag/YaarLine.apk" \
+            --arg apkUrl "https://github.com/$UPDATE_REPO/releases/download/$tag/NEXORA.apk" \
             --arg notes "$notes" \
             '{versionCode: $versionCode, versionName: $versionName, apkUrl: $apkUrl, notes: $notes}' \
             > release/version.json
@@ -100,5 +100,5 @@ jobs:
             gh release upload "$tag" release/* --repo "$UPDATE_REPO" --clobber
           else
             gh release create "$tag" release/* --repo "$UPDATE_REPO" \
-              --title "YaarLine $APP_VERSION_NAME" --notes "$notes" --latest
+              --title "NEXORA $APP_VERSION_NAME" --notes "$notes" --latest
           fi

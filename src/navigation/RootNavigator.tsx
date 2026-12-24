@@ -9,6 +9,7 @@ import {
   Users,
 } from 'lucide-react-native';
 import React from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AudioCallScreen } from '../screens/AudioCallScreen';
 import { BikeRaceScreen } from '../screens/BikeRaceScreen';
 import { ChatScreen } from '../screens/ChatScreen';
@@ -29,7 +30,7 @@ import { SplashScreen } from '../screens/SplashScreen';
 import { UserProfileScreen } from '../screens/UserProfileScreen';
 import { VideoCallScreen } from '../screens/VideoCallScreen';
 import { WeatherScreen } from '../screens/WeatherScreen';
-import { colors, fontFamilies } from '../theme/theme';
+import { colors, fontFamilies, spacing } from '../theme/theme';
 import type { MainTabParamList, RootStackParamList } from '../types/navigation';
 import { flushQueuedNavigation, navigationRef } from './navigationRef';
 
@@ -66,6 +67,7 @@ const renderWeatherIcon = ({ color, size }: { color: string; size: number }) => 
 );
 
 const MainTabs: React.FC = () => {
+  const insets = useSafeAreaInsets();
   return (
     <Tab.Navigator
       screenOptions={{
@@ -74,8 +76,8 @@ const MainTabs: React.FC = () => {
           backgroundColor: colors.surface,
           borderTopColor: colors.borderBright,
           borderTopWidth: 1,
-          height: 68,
-          paddingBottom: 9,
+          height: 68 + insets.bottom,
+          paddingBottom: 9 + insets.bottom,
           paddingTop: 7,
           elevation: 16,
         },
@@ -132,6 +134,12 @@ const MainTabs: React.FC = () => {
 };
 
 export const RootNavigator: React.FC = () => {
+  const insets = useSafeAreaInsets();
+  // The app draws behind the phone's status and navigation bars, so keep content clear of them.
+  // Screen headers already have some space above them.
+  const top = Math.max(0, insets.top - spacing.md);
+  const fullScreen = { contentStyle: { backgroundColor: colors.background } };
+
   return (
     <NavigationContainer
       ref={navigationRef}
@@ -142,13 +150,21 @@ export const RootNavigator: React.FC = () => {
         screenOptions={{
           headerShown: false,
           animation: 'slide_from_right',
-          contentStyle: { backgroundColor: colors.background },
+          contentStyle: {
+            backgroundColor: colors.surface,
+            paddingTop: top,
+            paddingBottom: insets.bottom,
+          },
         }}>
         <Stack.Screen name="Splash" component={SplashScreen} />
         <Stack.Screen name="Login" component={LoginScreen} />
         <Stack.Screen name="OtpVerification" component={OtpVerificationScreen} />
         <Stack.Screen name="ProfileSetup" component={ProfileSetupScreen} />
-        <Stack.Screen name="MainTabs" component={MainTabs} />
+        <Stack.Screen
+          name="MainTabs"
+          component={MainTabs}
+          options={{ contentStyle: { backgroundColor: colors.surface, paddingTop: top } }}
+        />
         <Stack.Screen name="RecentCalls" component={RecentCallsScreen} />
         <Stack.Screen name="Settings" component={SettingsScreen} />
         <Stack.Screen name="PhotoGallery" component={PhotoGalleryScreen} />
@@ -157,12 +173,12 @@ export const RootNavigator: React.FC = () => {
         <Stack.Screen
           name="SnakeGame"
           component={SnakeGameScreen}
-          options={{ gestureEnabled: false }}
+          options={{ ...fullScreen, gestureEnabled: false }}
         />
         <Stack.Screen
           name="BikeRace"
           component={BikeRaceScreen}
-          options={{ gestureEnabled: false }}
+          options={{ ...fullScreen, gestureEnabled: false }}
         />
         <Stack.Screen name="UserProfile" component={UserProfileScreen} />
         <Stack.Screen
@@ -178,7 +194,7 @@ export const RootNavigator: React.FC = () => {
         <Stack.Screen
           name="VideoCall"
           component={VideoCallScreen}
-          options={{ animation: 'fade', gestureEnabled: false }}
+          options={{ ...fullScreen, animation: 'fade', gestureEnabled: false }}
         />
       </Stack.Navigator>
     </NavigationContainer>

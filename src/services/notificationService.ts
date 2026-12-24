@@ -43,7 +43,7 @@ export async function ensureNotificationChannels(): Promise<void> {
   await notifee.createChannel({
     id: ONGOING_CALL_CHANNEL_ID,
     name: 'Ongoing Calls',
-    description: 'Active YaarLine session indicator',
+    description: 'Active NEXORA session indicator',
     importance: AndroidImportance.LOW,
     visibility: AndroidVisibility.PUBLIC,
   });
@@ -59,20 +59,20 @@ export async function setupCallKeep(enableNativeUi = true): Promise<boolean> {
   try {
     await RNCallKeep.setup({
       ios: {
-        appName: 'YaarLine',
+        appName: 'NEXORA',
         supportsVideo: true,
       },
       android: {
         alertTitle: 'Phone Account Permission',
-        alertDescription: 'YaarLine needs call integration permissions to handle incoming calls.',
+        alertDescription: 'NEXORA needs call integration permissions to handle incoming calls.',
         cancelButton: 'Cancel',
         okButton: 'Allow',
         additionalPermissions: [],
         selfManaged: true,
         foregroundService: {
           channelId: ONGOING_CALL_CHANNEL_ID,
-          channelName: 'YaarLine Active Call',
-          notificationTitle: 'YaarLine call in progress',
+          channelName: 'NEXORA Active Call',
+          notificationTitle: 'NEXORA call in progress',
         },
       },
     });

@@ -147,7 +147,7 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({ children
           navigateTo('IncomingCall', { payload });
           Alert.alert(
             'Permissions Required',
-            `YaarLine needs ${payload.callType === 'video' ? 'Camera and Microphone' : 'Microphone'} permission to answer this call.`,
+            `NEXORA needs ${payload.callType === 'video' ? 'Camera and Microphone' : 'Microphone'} permission to answer this call.`,
           );
           return;
         }
@@ -440,7 +440,7 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (!granted) {
         Alert.alert(
           'Permissions Required',
-          `YaarLine needs ${params.callType === 'video' ? 'Camera and Microphone' : 'Microphone'} permission to place this call.`,
+          `NEXORA needs ${params.callType === 'video' ? 'Camera and Microphone' : 'Microphone'} permission to place this call.`,
         );
         return;
       }

@@ -12,8 +12,10 @@ import {
 } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, BackHandler, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MediaStream, RTCView } from 'react-native-webrtc';
 import { Avatar } from '../components/Avatar';
+import { DraggablePip } from '../components/DraggablePip';
 import { useAuth } from '../context/AuthContext';
 import { useCall } from '../context/CallContext';
 import { webrtcService } from '../services/webrtcService';
@@ -28,6 +30,7 @@ export const VideoCallScreen: React.FC<Props> = ({ route, navigation }) => {
   const { callId, peerUid, peerName, peerPhotoURL, isCaller } = route.params;
   const { profile, settings } = useAuth();
   const { endActiveCall } = useCall();
+  const insets = useSafeAreaInsets();
 
   const [localStream, setLocalStream] = useState<MediaStream | null>(null);
   const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
@@ -249,7 +252,7 @@ export const VideoCallScreen: React.FC<Props> = ({ route, navigation }) => {
       )}
 
       {/* Top Overlay Header */}
-      <View style={styles.topOverlay}>
+      <View style={[styles.topOverlay, { top: Math.max(spacing.xxl, insets.top + spacing.sm) }]}>
         <View style={styles.peerPill}>
           <Text style={styles.peerPillName}>{peerName}</Text>
           <Text style={styles.peerPillTime}>
@@ -264,7 +267,7 @@ export const VideoCallScreen: React.FC<Props> = ({ route, navigation }) => {
 
       {/* Local Picture-in-Picture Stream */}
       {localStream && !showLocalFullScreen && (!isCameraOff || isScreenSharing) && (
-        <View style={styles.pipContainer}>
+        <DraggablePip>
           <RTCView
             streamURL={localStream.toURL()}
             style={styles.pipVideo}
@@ -272,11 +275,11 @@ export const VideoCallScreen: React.FC<Props> = ({ route, navigation }) => {
             mirror={isFrontCamera && !isScreenSharing}
             zOrder={1}
           />
-        </View>
+        </DraggablePip>
       )}
 
       {/* Bottom Video Controls */}
-      <View style={styles.bottomBar}>
+      <View style={[styles.bottomBar, { bottom: Math.max(spacing.xl, insets.bottom + spacing.md) }]}>
         <TouchableOpacity
           onPress={handleSwitchCamera}
           style={styles.ctrlBtn}
@@ -365,7 +368,6 @@ const styles = StyleSheet.create({
   },
   topOverlay: {
     position: 'absolute',
-    top: spacing.xxl,
     left: spacing.lg,
     right: spacing.lg,
     alignItems: 'center',
@@ -389,19 +391,6 @@ const styles = StyleSheet.create({
     color: colors.primaryLight,
     marginTop: 2,
   },
-  pipContainer: {
-    position: 'absolute',
-    right: spacing.lg,
-    bottom: 126,
-    width: 112,
-    height: 158,
-    borderRadius: radius.lg,
-    overflow: 'hidden',
-    borderWidth: 2,
-    borderColor: colors.primary,
-    backgroundColor: colors.surface,
-    elevation: 8,
-  },
   pipVideo: {
     width: '100%',
     height: '100%',
@@ -410,7 +399,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: spacing.lg,
     right: spacing.lg,
-    bottom: spacing.xl,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',

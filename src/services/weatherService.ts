@@ -1,8 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { NativeModules, PermissionsAndroid, Platform } from 'react-native';
+import { Alert, Linking, NativeModules, PermissionsAndroid, Platform } from 'react-native';
 
 const WEATHER_CITY_KEY = 'connectcall_weather_city_v1';
 const WEATHER_CACHE_KEY = 'connectcall_weather_cache_v1';
+const LOCATION_ASKED_KEY = 'connectcall_location_asked_v1';
 
 export interface WeatherCity {
   name: string;
@@ -232,6 +233,33 @@ export async function requestLocationPermission(): Promise<boolean> {
     results[PermissionsAndroid.PERMISSIONS.ACCESS_COARSE_LOCATION] ===
       PermissionsAndroid.RESULTS.GRANTED
   );
+}
+
+let firstRunAsk: Promise<void> | null = null;
+
+/** Asks for location the first time the app opens, so Home can show the local weather. */
+export function askLocationOnFirstRun(): Promise<void> {
+  firstRunAsk ??= (async () => {
+    if (await AsyncStorage.getItem(LOCATION_ASKED_KEY)) {
+      return;
+    }
+    const granted = await requestLocationPermission();
+    await AsyncStorage.setItem(LOCATION_ASKED_KEY, '1');
+    if (granted && Platform.OS === 'android' && !(await isDeviceLocationEnabled())) {
+      Alert.alert('Turn On Location', 'Turn on phone location to see the weather where you are.', [
+        { text: 'Not Now', style: 'cancel' },
+        {
+          text: 'Turn On',
+          onPress: () => {
+            Linking.sendIntent('android.settings.LOCATION_SOURCE_SETTINGS').catch(() =>
+              Linking.openSettings(),
+            );
+          },
+        },
+      ]);
+    }
+  })().catch(() => {});
+  return firstRunAsk;
 }
 
 export async function reverseGeocodeCoords(

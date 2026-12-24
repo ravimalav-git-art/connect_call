@@ -21,7 +21,8 @@ import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
-  Modal,
+  BackHandler,
+  KeyboardAvoidingView,
   ScrollView,
   Share,
   StyleSheet,
@@ -67,6 +68,22 @@ export const UserProfileScreen: React.FC<Props> = ({ route, navigation }) => {
   const [draft, setDraft] = useState<ContactExtraDetails>(EMPTY_CONTACT_DETAILS);
 
   const isSelf = currentUser?.uid === uid;
+
+  const openEditor = () => {
+    setDraft(details);
+    setEditModalOpen(true);
+  };
+
+  useEffect(() => {
+    if (!editModalOpen) {
+      return;
+    }
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setEditModalOpen(false);
+      return true;
+    });
+    return () => sub.remove();
+  }, [editModalOpen]);
 
   useEffect(() => {
     let active = true;
@@ -160,7 +177,8 @@ export const UserProfileScreen: React.FC<Props> = ({ route, navigation }) => {
   }
 
   return (
-    <View style={styles.container}>
+    <KeyboardAvoidingView style={styles.container} behavior="padding">
+      <View style={styles.page}>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.headerRow}>
           <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
@@ -186,7 +204,7 @@ export const UserProfileScreen: React.FC<Props> = ({ route, navigation }) => {
                       phoneNumber: user.phoneNumber,
                       isEditing: true,
                     })
-                  : setEditModalOpen(true)
+                  : openEditor()
               }
               style={styles.backBtn}>
               <Edit3 size={18} color={colors.primaryGlow} />
@@ -278,11 +296,9 @@ export const UserProfileScreen: React.FC<Props> = ({ route, navigation }) => {
         <View style={styles.infoCard}>
           <View style={styles.cardTopRow}>
             <Text style={styles.sectionLabel}>Professional & Personal Info</Text>
-            {!isSelf && (
-              <TouchableOpacity onPress={() => setEditModalOpen(true)}>
-                <Text style={styles.editLink}>Edit</Text>
-              </TouchableOpacity>
-            )}
+            <TouchableOpacity onPress={openEditor} hitSlop={12}>
+              <Text style={styles.editLink}>Edit</Text>
+            </TouchableOpacity>
           </View>
 
           <View style={styles.detailRow}>
@@ -342,7 +358,7 @@ export const UserProfileScreen: React.FC<Props> = ({ route, navigation }) => {
             <View style={styles.detailMeta}>
               <Text style={styles.detailKey}>About & Notes</Text>
               <Text style={styles.detailVal}>
-                {details.notes || user.about || 'Available on YaarLine'}
+                {details.notes || user.about || 'Available on NEXORA'}
               </Text>
             </View>
           </View>
@@ -384,17 +400,19 @@ export const UserProfileScreen: React.FC<Props> = ({ route, navigation }) => {
         <View style={styles.encryptionNote}>
           <ShieldCheck size={16} color={colors.primaryGlow} />
           <Text style={styles.encryptionText}>
-            YaarLine ID: {user.uid.slice(0, 14)}... • WebRTC Media Encrypted
+            NEXORA ID: {user.uid.slice(0, 14)}... • WebRTC Media Encrypted
           </Text>
         </View>
       </ScrollView>
 
       {/* Edit Contact Details Modal */}
-      <Modal visible={editModalOpen} animationType="slide" transparent>
+      {editModalOpen && (
         <View style={styles.modalOverlay}>
           <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Edit Contact Details</Text>
-            <ScrollView style={styles.modalScroll}>
+            <Text style={styles.modalTitle}>
+              {isSelf ? 'Edit My Info' : 'Edit Contact Details'}
+            </Text>
+            <ScrollView style={styles.modalScroll} keyboardShouldPersistTaps="handled">
               <Text style={styles.fieldLbl}>Company</Text>
               <TextInput
                 value={draft.company}
@@ -459,8 +477,9 @@ export const UserProfileScreen: React.FC<Props> = ({ route, navigation }) => {
             </View>
           </View>
         </View>
-      </Modal>
-    </View>
+      )}
+      </View>
+    </KeyboardAvoidingView>
   );
 };
 
@@ -468,6 +487,9 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,
+  },
+  page: {
+    flex: 1,
   },
   content: {
     paddingBottom: spacing.xxl,
@@ -678,7 +700,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   modalOverlay: {
-    flex: 1,
+    ...StyleSheet.absoluteFill,
     backgroundColor: colors.overlay,
     justifyContent: 'flex-end',
   },

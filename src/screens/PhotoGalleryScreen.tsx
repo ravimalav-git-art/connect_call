@@ -98,7 +98,7 @@ export const PhotoGalleryScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   const handleDelete = (item: GalleryPhoto) => {
-    Alert.alert('Delete Photo', 'Remove this photo from YaarLine gallery?', [
+    Alert.alert('Delete Photo', 'Remove this photo from NEXORA gallery?', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',

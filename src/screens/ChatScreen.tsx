@@ -14,7 +14,6 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type AttachmentChoice, AttachmentMenu } from '../components/AttachmentMenu';
 import { Avatar } from '../components/Avatar';
 import { MessageAttachment } from '../components/MessageAttachment';
@@ -60,7 +59,6 @@ export const ChatScreen: React.FC<Props> = ({ route, navigation }) => {
   const [draft, setDraft] = useState('');
   const [showEmoji, setShowEmoji] = useState(false);
   const [showAttach, setShowAttach] = useState(false);
-  const insets = useSafeAreaInsets();
   const [isPeerTyping, setIsPeerTyping] = useState(false);
 
   const listRef = useRef<FlatList<ChatMessage>>(null);
@@ -224,7 +222,7 @@ export const ChatScreen: React.FC<Props> = ({ route, navigation }) => {
           if (found[0]) {
             navigation.push('Chat', { peer: { ...found[0], displayName: name } });
           } else {
-            Alert.alert('Not Found', 'This number cannot be reached on YaarLine.');
+            Alert.alert('Not Found', 'This number cannot be reached on NEXORA.');
           }
         },
       },
@@ -349,7 +347,7 @@ export const ChatScreen: React.FC<Props> = ({ route, navigation }) => {
 
       {showAttach && <AttachmentMenu onChoose={handleChooseAttachment} />}
 
-      <View style={[styles.composer, { paddingBottom: spacing.sm + insets.bottom }]}>
+      <View style={styles.composer}>
         <View style={styles.inputWrap}>
           <TouchableOpacity
             onPress={() => {

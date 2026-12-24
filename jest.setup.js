@@ -138,13 +138,17 @@ jest.mock('react-native-reanimated', () => {
     withRepeat: (v: number) => v,
     withSequence: (...args: unknown[]) => args[0],
     withTiming: (v: number) => v,
+    withSpring: (v: number) => v,
   };
 });
 
 jest.mock('react-native-gesture-handler', () => {
   const { View } = require('react-native');
+  const pan = { onStart: () => pan, onUpdate: () => pan, onFinalize: () => pan };
   return {
     GestureHandlerRootView: View,
+    GestureDetector: ({ children }: { children?: unknown }) => children ?? null,
+    Gesture: { Pan: () => pan },
   };
 });
 

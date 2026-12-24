@@ -166,7 +166,7 @@ export const AudioCallScreen: React.FC<Props> = ({ route, navigation }) => {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.callTag}>YaarLine Audio</Text>
+        <Text style={styles.callTag}>NEXORA Audio</Text>
         <Text style={styles.timer}>
           {status === 'connected' ? formatDuration(elapsedSeconds) : statusText}
         </Text>

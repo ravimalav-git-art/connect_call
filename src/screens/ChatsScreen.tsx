@@ -149,7 +149,7 @@ export const ChatsScreen: React.FC = () => {
         ListFooterComponent={
           directory.length > 0 ? (
             <View style={styles.dirSection}>
-              <Text style={styles.dirTitle}>Active YaarLine Users</Text>
+              <Text style={styles.dirTitle}>Active NEXORA Users</Text>
               {directory.map(u => (
                 <UserCard
                   key={u.uid}

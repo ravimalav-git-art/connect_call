@@ -25,6 +25,7 @@ import {
 } from 'lucide-react-native';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
+  AppState,
   FlatList,
   StyleSheet,
   Text,
@@ -157,6 +158,16 @@ export const HomeScreen: React.FC = () => {
       refresh();
     }, [refresh]),
   );
+
+  // Coming back from the location settings must update the weather
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', next => {
+      if (next === 'active') {
+        refresh();
+      }
+    });
+    return () => sub.remove();
+  }, [refresh]);
 
   useEffect(() => {
     if (!profile) {
@@ -315,7 +326,7 @@ export const HomeScreen: React.FC = () => {
         <View style={styles.brandRow}>
           <AnimatedBrandIcon size={40} />
           <View>
-            <Text style={styles.brand}>YaarLine</Text>
+            <Text style={styles.brand}>NEXORA</Text>
             <View style={styles.networkPill}>
               <View
                 style={[
