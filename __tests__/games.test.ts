@@ -1,4 +1,15 @@
 import { type BikeState, createBikeRace, steerBike, stepBikeRace } from '../src/games/bikeRace';
+import {
+  CAR_MODELS,
+  type CarRaceState,
+  createCarRace,
+  PLAYER_Y,
+  RACE_LANES,
+  type RaceItem,
+  START_LIVES,
+  steerCar,
+  stepCarRace,
+} from '../src/games/carRace';
 import { createSnakeGame, type SnakeState, stepSnake } from '../src/games/snake';
 
 describe('snake', () => {
@@ -88,5 +99,66 @@ describe('bike race', () => {
       s = stepBikeRace(s, 1 / 60, random);
     }
     expect(s.over).toBe(false);
+  });
+});
+
+describe('car race', () => {
+  const withItem = (kind: RaceItem['kind']): CarRaceState => ({
+    ...createCarRace(),
+    items: [{ id: 1, kind, lane: 1, y: PLAYER_Y, model: 0 }],
+  });
+
+  it('has unique cars', () => {
+    expect(new Set(CAR_MODELS.map(car => car.id)).size).toBe(CAR_MODELS.length);
+  });
+
+  it('loses one life per crash and ends with the last one', () => {
+    const hit = stepCarRace(withItem('car'), 0.016);
+    expect(hit.lives).toBe(START_LIVES - 1);
+    expect(hit.over).toBe(false);
+    expect(stepCarRace(hit, 0.016).lives).toBe(START_LIVES - 1);
+    expect(stepCarRace({ ...withItem('car'), lives: 1 }, 0.016).over).toBe(true);
+  });
+
+  it('collects coins, and nitro protects from crashes', () => {
+    expect(stepCarRace(withItem('coin'), 0.016).coins).toBe(1);
+    const boosted = stepCarRace(withItem('nitro'), 0.016);
+    expect(boosted.nitro).toBeGreaterThan(0);
+    const crash = stepCarRace({ ...boosted, items: withItem('car').items }, 0.016);
+    expect(crash.lives).toBe(START_LIVES);
+  });
+
+  it('stays on the road', () => {
+    let s = createCarRace();
+    for (let i = 0; i < 10; i += 1) {
+      s = steerCar(s, 1);
+    }
+    expect(s.lane).toBe(RACE_LANES - 1);
+  });
+
+  it.each([1, 2, 3, 4, 5])('can always be survived (traffic %i)', seed => {
+    let rand = seed;
+    const random = () => {
+      rand = (rand * 16807) % 2147483647;
+      return rand / 2147483647;
+    };
+    let s = createCarRace();
+    // The open lane of every row still ahead, or beside the player
+    let rows: { lane: number; lastId: number }[] = [];
+    for (let i = 0; i < 60 * 120; i += 1) {
+      const before = s;
+      s = stepCarRace(s, 1 / 60, random);
+      if (s.nextId !== before.nextId) {
+        rows.push({ lane: s.openLane, lastId: s.nextId - 1 });
+      }
+      const ahead = s.items.filter(c => c.kind === 'car' && c.y < PLAYER_Y + 0.15);
+      rows = rows.filter(row => ahead.some(c => c.id <= row.lastId));
+      // At most one lane change every 0.15 s
+      if (i % 9 === 0 && rows[0] && rows[0].lane !== s.lane) {
+        s = steerCar(s, rows[0].lane > s.lane ? 1 : -1);
+      }
+    }
+    expect(s.lives).toBe(START_LIVES);
+    expect(s.overtakes).toBeGreaterThan(100);
   });
 });

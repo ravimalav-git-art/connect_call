@@ -4,6 +4,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {
   Bike,
   Camera,
+  CarFront,
   Clock,
   CloudSun,
   Droplets,
@@ -316,6 +317,15 @@ export const HomeScreen: React.FC = () => {
       bg: colors.accentAmberMuted,
       icon: Bike,
       onPress: () => navigation.navigate('BikeRace'),
+    },
+    {
+      key: 'car',
+      label: 'Car Race',
+      sub: '12 cars, nitro',
+      color: colors.accentCyan,
+      bg: colors.accentCyanMuted,
+      icon: CarFront,
+      onPress: () => navigation.navigate('CarRace'),
     },
   ];
 
@@ -878,7 +888,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   hubTile: {
-    width: '23%',
+    width: '31%',
     flexGrow: 1,
     backgroundColor: colors.surfaceCard,
     borderRadius: radius.lg,

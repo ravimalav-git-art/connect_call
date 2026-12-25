@@ -12,6 +12,7 @@ import React from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AudioCallScreen } from '../screens/AudioCallScreen';
 import { BikeRaceScreen } from '../screens/BikeRaceScreen';
+import { CarRaceScreen } from '../screens/CarRaceScreen';
 import { ChatScreen } from '../screens/ChatScreen';
 import { ChatsScreen } from '../screens/ChatsScreen';
 import { ContactsScreen } from '../screens/ContactsScreen';
@@ -178,6 +179,11 @@ export const RootNavigator: React.FC = () => {
         <Stack.Screen
           name="BikeRace"
           component={BikeRaceScreen}
+          options={{ ...fullScreen, gestureEnabled: false }}
+        />
+        <Stack.Screen
+          name="CarRace"
+          component={CarRaceScreen}
           options={{ ...fullScreen, gestureEnabled: false }}
         />
         <Stack.Screen name="UserProfile" component={UserProfileScreen} />

@@ -26,6 +26,7 @@ export type RootStackParamList = {
   SearchUsers: undefined;
   SnakeGame: undefined;
   BikeRace: undefined;
+  CarRace: undefined;
   Chat: {
     peer: {
       uid: string;
