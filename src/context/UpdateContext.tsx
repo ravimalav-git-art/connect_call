@@ -21,7 +21,12 @@ import {
 import { colors, radius, spacing, typography } from '../theme/theme';
 import { useCall } from './CallContext';
 
-const RECHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
+/** While the app stays open. */
+const RECHECK_INTERVAL_MS = 5 * 60 * 1000;
+/** When coming back to the app; stops quick app switching from checking every time. */
+const RESUME_RECHECK_MS = 60 * 1000;
+/** "Later" hides that version for this long. A newer version shows right away. */
+const SNOOZE_MS = 60 * 60 * 1000;
 
 type Phase = 'available' | 'downloading' | 'ready';
 
@@ -49,6 +54,7 @@ export const UpdateProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const updateRef = useRef<UpdateInfo | null>(null);
   const lastCheckRef = useRef(0);
   const waitingForPermissionRef = useRef(false);
+  const snoozedRef = useRef({ versionCode: 0, until: 0 });
   updateRef.current = update;
 
   const check = useCallback(async (manual: boolean) => {
@@ -72,7 +78,15 @@ export const UpdateProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         return;
       }
       const found = await fetchAvailableUpdate(app);
+      // Another check may have opened the dialog in the meantime
+      if (updateRef.current) {
+        return;
+      }
       if (found) {
+        const snoozed = snoozedRef.current;
+        if (!manual && found.versionCode === snoozed.versionCode && Date.now() < snoozed.until) {
+          return;
+        }
         setPhase('available');
         setError(null);
         setUpdate(found);
@@ -136,11 +150,19 @@ export const UpdateProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             }
           })
           .catch(() => {});
-      } else if (Date.now() - lastCheckRef.current > RECHECK_INTERVAL_MS) {
+      } else if (Date.now() - lastCheckRef.current > RESUME_RECHECK_MS) {
         check(false);
       }
     });
-    return () => sub.remove();
+    const timer = setInterval(() => {
+      if (AppState.currentState === 'active') {
+        check(false);
+      }
+    }, RECHECK_INTERVAL_MS);
+    return () => {
+      sub.remove();
+      clearInterval(timer);
+    };
   }, [check, startUpdate]);
 
   const checkForUpdate = useCallback(() => check(true), [check]);
@@ -148,6 +170,12 @@ export const UpdateProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const dismiss = () => {
     if (phase !== 'downloading') {
       waitingForPermissionRef.current = false;
+      if (update) {
+        snoozedRef.current = {
+          versionCode: update.versionCode,
+          until: Date.now() + SNOOZE_MS,
+        };
+      }
       setUpdate(null);
     }
   };
