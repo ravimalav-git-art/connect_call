@@ -20,6 +20,7 @@ import { DEFAULT_SERVER_URL, isCloudMode } from '../services/localServerService'
 import { otpErrorMessage, sendOtp } from '../services/otpService';
 import { requestInitialAppPermissions } from '../services/permissionsService';
 import { getAppInfo } from '../services/updateService';
+import { requestLocationPermission } from '../services/weatherService';
 import { colors, radius, spacing, typography } from '../theme/theme';
 import type { RootStackParamList } from '../types/navigation';
 import { isValidE164Phone, normalizePhoneNumber } from '../utils/phone';
@@ -62,6 +63,7 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
       if (testLogin) {
         await loginLocal(normalized, displayName.trim() || undefined);
         await requestInitialAppPermissions();
+        await requestLocationPermission().catch(() => false);
         navigation.reset({ index: 0, routes: [{ name: 'MainTabs' }] });
         return;
       }

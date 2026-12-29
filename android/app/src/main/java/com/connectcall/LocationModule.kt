@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import androidx.core.content.ContextCompat
@@ -63,11 +64,14 @@ class LocationModule(private val reactContext: ReactApplicationContext) :
       return
     }
 
-    val providers = listOf(
+    val providers = mutableListOf(
       LocationManager.GPS_PROVIDER,
       LocationManager.NETWORK_PROVIDER,
       LocationManager.PASSIVE_PROVIDER,
     )
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+      providers.add(0, LocationManager.FUSED_PROVIDER)
+    }
 
     var bestLast: Location? = null
     for (p in providers) {
@@ -82,8 +86,8 @@ class LocationModule(private val reactContext: ReactApplicationContext) :
       }
     }
 
-    // Return recent (< 2 min) fix immediately
-    if (bestLast != null && (System.currentTimeMillis() - bestLast.time) < 120_000L) {
+    // Return recent (< 10 min) fix immediately
+    if (bestLast != null && (System.currentTimeMillis() - bestLast.time) < 600_000L) {
       promise.resolve(locationToMap(bestLast))
       return
     }
@@ -119,7 +123,11 @@ class LocationModule(private val reactContext: ReactApplicationContext) :
 
     mainHandler.post {
       var requested = false
-      for (p in listOf(LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER)) {
+      val activeProviders = mutableListOf(LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER)
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        activeProviders.add(0, LocationManager.FUSED_PROVIDER)
+      }
+      for (p in activeProviders) {
         try {
           if (lm.isProviderEnabled(p)) {
             lm.requestLocationUpdates(p, 0L, 0f, listener, Looper.getMainLooper())

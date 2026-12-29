@@ -14,6 +14,8 @@ import {
 import React, { useState } from 'react';
 import {
   Alert,
+  NativeModules,
+  Platform,
   ScrollView,
   StyleSheet,
   Switch,
@@ -203,6 +205,27 @@ export const SettingsScreen: React.FC = () => {
           </View>
           <ChevronRight size={18} color={colors.textSecondary} />
         </TouchableOpacity>
+
+        {Platform.OS === 'android' && (
+          <TouchableOpacity
+            onPress={async () => {
+              const mod = NativeModules.CallBridgeModule;
+              const fullScreenOk = await mod?.canUseFullScreenIntent?.().catch(() => true);
+              if (!fullScreenOk) {
+                mod?.openFullScreenIntentSettings?.();
+                return;
+              }
+              mod?.requestIgnoreBatteryOptimizations?.();
+            }}
+            style={styles.row}>
+            <Bell size={20} color={colors.primaryLight} />
+            <View style={styles.rowBody}>
+              <Text style={styles.rowTitle}>Background & Lockscreen Call Wake</Text>
+              <Text style={styles.rowSub}>Allow calls to ring full-screen even when app is closed</Text>
+            </View>
+            <ChevronRight size={18} color={colors.textSecondary} />
+          </TouchableOpacity>
+        )}
       </View>
 
       <View style={styles.section}>

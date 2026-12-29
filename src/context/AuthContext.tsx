@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { AppState, type AppStateStatus } from 'react-native';
+import { AppState, type AppStateStatus, NativeModules, Platform } from 'react-native';
 import {
   DEFAULT_SERVER_URL,
   fetchUserProfileServer,
@@ -60,6 +60,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (savedUser) {
           setProfile(savedUser);
           realtimeHub.connect(savedUser.uid, savedUser);
+          if (Platform.OS === 'android') {
+            NativeModules.CallBridgeModule?.setActiveUser?.(savedUser.uid);
+          }
           fetchUserProfileServer(savedUser.uid)
             .then(fresh => {
               if (fresh && mounted) {
@@ -109,6 +112,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const res = await loginWithPhoneServer({ phoneNumber, displayName });
     setProfile(res.user);
     realtimeHub.connect(res.user.uid, res.user);
+    if (Platform.OS === 'android') {
+      NativeModules.CallBridgeModule?.setActiveUser?.(res.user.uid);
+    }
     return res.user;
   }, []);
 
@@ -150,6 +156,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const logout = useCallback(async () => {
     realtimeHub.disconnect();
+    if (Platform.OS === 'android') {
+      NativeModules.CallBridgeModule?.setActiveUser?.(null);
+    }
     await saveUserSession(null);
     await signOutPhoneAuth();
     setProfile(null);

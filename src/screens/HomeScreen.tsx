@@ -2,6 +2,7 @@ import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { CompositeNavigationProp, useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {
+  AlertTriangle,
   Bike,
   Camera,
   CarFront,
@@ -28,6 +29,9 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   AppState,
   FlatList,
+  NativeModules,
+  PermissionsAndroid,
+  Platform,
   StyleSheet,
   Text,
   TextInput,
@@ -60,6 +64,7 @@ import {
   getTodayKey,
   loadPedometerState,
 } from '../services/pedometerService';
+import { requestInitialAppPermissions } from '../services/permissionsService';
 import {
   type WeatherForecast,
   describeWeatherCode,
@@ -69,6 +74,7 @@ import {
   isDeviceLocationEnabled,
   loadCachedWeather,
   loadSavedCity,
+  requestLocationPermission,
 } from '../services/weatherService';
 import { colors, fontFamilies, radius, spacing, typography } from '../theme/theme';
 import type { CallHistoryItem, ChatThread, Contact, UserProfile } from '../types/models';
@@ -84,6 +90,9 @@ const MINI_RING_SIZE = 58;
 const MINI_RING_STROKE = 6;
 const MINI_RING_RADIUS = (MINI_RING_SIZE - MINI_RING_STROKE) / 2;
 const MINI_RING_CIRC = 2 * Math.PI * MINI_RING_RADIUS;
+
+let askedLocationOnHomeThisSession = false;
+let askedCallPermsOnHomeThisSession = false;
 
 export const HomeScreen: React.FC = () => {
   const navigation = useNavigation<HomeNavProp>();
@@ -101,6 +110,7 @@ export const HomeScreen: React.FC = () => {
   const [photosCount, setPhotosCount] = useState(0);
   const [weather, setWeather] = useState<WeatherForecast | null>(null);
   const [cloudConnected, setCloudConnected] = useState(() => cloudRelay.isConnected());
+  const [needsCallWakePerm, setNeedsCallWakePerm] = useState(false);
 
   useEffect(() => {
     const t = setInterval(() => {
@@ -113,6 +123,26 @@ export const HomeScreen: React.FC = () => {
   const refresh = useCallback(async () => {
     if (!profile) {
       return;
+    }
+    if (Platform.OS === 'android') {
+      NativeModules.CallBridgeModule?.setActiveUser?.(profile.uid);
+      NativeModules.CallBridgeModule?.canUseFullScreenIntent?.()
+        .then((ok: boolean) => setNeedsCallWakePerm(!ok))
+        .catch(() => {});
+      if (!askedCallPermsOnHomeThisSession) {
+        askedCallPermsOnHomeThisSession = true;
+        Promise.all([
+          PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.CAMERA),
+          PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO),
+        ])
+          .then(([cam, mic]) => {
+            if (!cam || !mic) {
+              return requestInitialAppPermissions();
+            }
+            return null;
+          })
+          .catch(() => {});
+      }
     }
     try {
       const [c, meta, d, h, ch, ped, gallery, cachedW, savedCity, gpsOn, locPerm] = await Promise.all([
@@ -139,7 +169,12 @@ export const HomeScreen: React.FC = () => {
       if (cachedW) {
         setWeather(cachedW);
       }
-      if (gpsOn && locPerm) {
+      let perm = locPerm;
+      if (!perm && !askedLocationOnHomeThisSession) {
+        askedLocationOnHomeThisSession = true;
+        perm = await requestLocationPermission().catch(() => false);
+      }
+      if (gpsOn && perm) {
         detectCurrentLocationCity(false)
           .then(gpsCity => fetchLiveWeather(gpsCity))
           .then(setWeather)
@@ -311,8 +346,8 @@ export const HomeScreen: React.FC = () => {
     },
     {
       key: 'bike',
-      label: 'Bike Race',
-      sub: 'Dodge traffic',
+      label: 'Moto Race',
+      sub: '6 bikes, nitro',
       color: colors.accentAmber,
       bg: colors.accentAmberMuted,
       icon: Bike,
@@ -385,6 +420,17 @@ export const HomeScreen: React.FC = () => {
         contentContainerStyle={styles.listContent}
         ListHeaderComponent={
           <>
+            {needsCallWakePerm && (
+              <TouchableOpacity
+                onPress={() => NativeModules.CallBridgeModule?.openFullScreenIntentSettings?.()}
+                activeOpacity={0.85}
+                style={styles.callPermBanner}>
+                <AlertTriangle size={16} color={colors.accentAmber} />
+                <Text style={styles.callPermText}>
+                  Lockscreen Call Display is off • Tap here to allow Full-Screen Calls
+                </Text>
+              </TouchableOpacity>
+            )}
             {/* Unified Live Telemetry Hero: Clock + Weather + Pedometer Ring */}
             <Animated.View entering={FadeInDown.duration(360)} style={styles.heroCard}>
               <View style={styles.heroClockBar}>
@@ -768,6 +814,24 @@ const styles = StyleSheet.create({
   listContent: {
     padding: spacing.lg,
     paddingBottom: spacing.xxl,
+  },
+  callPermBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: colors.accentAmberMuted,
+    borderColor: colors.accentAmber,
+    borderWidth: 1,
+    borderRadius: radius.lg,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    marginBottom: spacing.md,
+  },
+  callPermText: {
+    ...typography.small,
+    color: colors.accentAmber,
+    fontWeight: '700',
+    flex: 1,
   },
   heroCard: {
     backgroundColor: colors.surfaceCard,

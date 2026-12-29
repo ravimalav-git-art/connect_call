@@ -212,47 +212,12 @@ export const VideoCallScreen: React.FC<Props> = ({ route, navigation }) => {
   })();
 
   const remoteHasVideo = Boolean(remoteStream && remoteStream.getVideoTracks().length > 0);
-
-  // Until the other person's video arrives, show our own camera on the full screen
-  const showLocalFullScreen = !remoteHasVideo && !isCameraOff && !isScreenSharing;
+  const showSelfPreviewCard = !remoteHasVideo && !isCameraOff && !isScreenSharing && Boolean(localStream);
 
   return (
     <View style={styles.container}>
-      {remoteHasVideo && remoteStream ? (
-        <TouchableOpacity
-          activeOpacity={1}
-          onPress={() => setFitContain(prev => !prev)}
-          style={styles.remoteVideo}>
-          <RTCView
-            key={`remote-${remoteStreamRev}`}
-            streamURL={remoteStream.toURL()}
-            style={styles.remoteVideo}
-            objectFit={fitContain ? 'contain' : 'cover'}
-            zOrder={0}
-          />
-        </TouchableOpacity>
-      ) : (
-        <View style={styles.remotePlaceholder}>
-          {localStream && showLocalFullScreen && (
-            <>
-              <RTCView
-                streamURL={localStream.toURL()}
-                style={styles.remoteVideo}
-                objectFit="cover"
-                mirror={isFrontCamera}
-                zOrder={0}
-              />
-              <View style={styles.previewShade} />
-            </>
-          )}
-          <Avatar name={peerName} photoURL={peerPhotoURL} size={120} />
-          <Text style={styles.placeholderName}>{peerName}</Text>
-          <Text style={styles.placeholderStatus}>{statusText}</Text>
-        </View>
-      )}
-
       {/* Top Overlay Header */}
-      <View style={[styles.topOverlay, { top: Math.max(spacing.xxl, insets.top + spacing.sm) }]}>
+      <View style={[styles.topOverlay, { paddingTop: Math.max(spacing.md, insets.top + spacing.xs) }]}>
         <View style={styles.peerPill}>
           <Text style={styles.peerPillName}>{peerName}</Text>
           <Text style={styles.peerPillTime}>
@@ -265,21 +230,59 @@ export const VideoCallScreen: React.FC<Props> = ({ route, navigation }) => {
         </View>
       </View>
 
-      {/* Local Picture-in-Picture Stream */}
-      {localStream && !showLocalFullScreen && (!isCameraOff || isScreenSharing) && (
-        <DraggablePip>
-          <RTCView
-            streamURL={localStream.toURL()}
-            style={styles.pipVideo}
-            objectFit={isScreenSharing ? 'contain' : 'cover'}
-            mirror={isFrontCamera && !isScreenSharing}
-            zOrder={1}
-          />
-        </DraggablePip>
-      )}
+      {/* Video Stage sits cleanly between header and controls so SurfaceView never covers buttons */}
+      <View style={styles.videoStage}>
+        {remoteHasVideo && remoteStream ? (
+          <TouchableOpacity
+            activeOpacity={1}
+            onPress={() => setFitContain(prev => !prev)}
+            style={styles.remoteVideo}>
+            <RTCView
+              key={`remote-${remoteStreamRev}`}
+              streamURL={remoteStream.toURL()}
+              style={styles.remoteVideo}
+              objectFit={fitContain ? 'contain' : 'cover'}
+              zOrder={1}
+            />
+          </TouchableOpacity>
+        ) : (
+          <View style={styles.remotePlaceholder}>
+            {showSelfPreviewCard && localStream ? (
+              <View style={styles.selfPreviewCard}>
+                <RTCView
+                  key={`local-wait-${localStream.toURL()}`}
+                  streamURL={localStream.toURL()}
+                  style={styles.remoteVideo}
+                  objectFit="cover"
+                  mirror={isFrontCamera}
+                  zOrder={1}
+                />
+              </View>
+            ) : (
+              <Avatar name={peerName} photoURL={peerPhotoURL} size={120} />
+            )}
+            <Text style={styles.placeholderName}>{peerName}</Text>
+            <Text style={styles.placeholderStatus}>{statusText}</Text>
+          </View>
+        )}
+
+        {/* Draggable Picture-in-Picture Local Camera once remote video is active */}
+        {localStream && remoteHasVideo && (!isCameraOff || isScreenSharing) && (
+          <DraggablePip>
+            <RTCView
+              key={`pip-${localStream.toURL()}`}
+              streamURL={localStream.toURL()}
+              style={styles.pipVideo}
+              objectFit={isScreenSharing ? 'contain' : 'cover'}
+              mirror={isFrontCamera && !isScreenSharing}
+              zOrder={2}
+            />
+          </DraggablePip>
+        )}
+      </View>
 
       {/* Bottom Video Controls */}
-      <View style={[styles.bottomBar, { bottom: Math.max(spacing.xl, insets.bottom + spacing.md) }]}>
+      <View style={[styles.bottomBar, { marginBottom: Math.max(spacing.md, insets.bottom + spacing.xs) }]}>
         <TouchableOpacity
           onPress={handleSwitchCamera}
           style={styles.ctrlBtn}
@@ -341,6 +344,13 @@ export const VideoCallScreen: React.FC<Props> = ({ route, navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: colors.background,
+  },
+  videoStage: {
+    flex: 1,
+    marginHorizontal: spacing.sm,
+    borderRadius: radius.xl,
+    overflow: 'hidden',
     backgroundColor: colors.black,
   },
   remoteVideo: {
@@ -351,10 +361,16 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
     alignItems: 'center',
     justifyContent: 'center',
+    padding: spacing.lg,
   },
-  previewShade: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(6, 11, 16, 0.35)',
+  selfPreviewCard: {
+    width: 210,
+    height: 290,
+    borderRadius: radius.xl,
+    overflow: 'hidden',
+    borderWidth: 2,
+    borderColor: colors.primaryGlow,
+    backgroundColor: colors.surface,
   },
   placeholderName: {
     ...typography.h1,
@@ -367,13 +383,12 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
   },
   topOverlay: {
-    position: 'absolute',
-    left: spacing.lg,
-    right: spacing.lg,
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.sm,
     alignItems: 'center',
   },
   peerPill: {
-    backgroundColor: 'rgba(11, 20, 26, 0.72)',
+    backgroundColor: 'rgba(11, 20, 26, 0.85)',
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
     borderRadius: radius.full,
@@ -396,13 +411,12 @@ const styles = StyleSheet.create({
     height: '100%',
   },
   bottomBar: {
-    position: 'absolute',
-    left: spacing.lg,
-    right: spacing.lg,
+    marginHorizontal: spacing.lg,
+    marginTop: spacing.sm,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
-    backgroundColor: 'rgba(17, 27, 33, 0.88)',
+    backgroundColor: 'rgba(17, 27, 33, 0.94)',
     borderRadius: radius.xl,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.sm,

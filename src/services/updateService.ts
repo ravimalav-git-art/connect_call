@@ -16,10 +16,22 @@ export interface UpdateInfo {
   notes: string;
 }
 
+export const DEFAULT_UPDATE_REPO = 'ravimalav-git-art/connect_call';
+
 const native = NativeModules.AppUpdateModule;
 
 export async function getAppInfo(): Promise<AppInfo | null> {
-  return Platform.OS === 'android' && native ? native.getAppInfo() : null;
+  if (Platform.OS !== 'android' || !native) {
+    return null;
+  }
+  const info = (await native.getAppInfo()) as AppInfo | null;
+  if (!info) {
+    return null;
+  }
+  return {
+    ...info,
+    updateRepo: info.updateRepo || DEFAULT_UPDATE_REPO,
+  };
 }
 
 /** Returns the release described by version.json, or null if it is not newer than this app. */
@@ -46,17 +58,25 @@ export function parseUpdateManifest(manifest: any, app: AppInfo): UpdateInfo | n
 }
 
 export async function fetchAvailableUpdate(app: AppInfo): Promise<UpdateInfo | null> {
+  const repo = app.updateRepo || DEFAULT_UPDATE_REPO;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 15_000);
   try {
     const res = await fetch(
-      `https://github.com/${app.updateRepo}/releases/latest/download/version.json`,
-      { signal: controller.signal, headers: { 'Cache-Control': 'no-cache' } },
+      `https://github.com/${repo}/releases/latest/download/version.json?t=${Date.now()}`,
+      {
+        signal: controller.signal,
+        cache: 'no-store',
+        headers: {
+          'Cache-Control': 'no-cache, no-store, must-revalidate',
+          Pragma: 'no-cache',
+        },
+      },
     );
     if (!res.ok) {
       throw new Error(`Could not check for updates (HTTP ${res.status}).`);
     }
-    return parseUpdateManifest(await res.json(), app);
+    return parseUpdateManifest(await res.json(), { ...app, updateRepo: repo });
   } finally {
     clearTimeout(timer);
   }

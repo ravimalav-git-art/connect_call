@@ -1,4 +1,14 @@
-import { type BikeState, createBikeRace, steerBike, stepBikeRace } from '../src/games/bikeRace';
+import {
+  type BikeState,
+  createBikeRace,
+  createMultiBikeRace,
+  steerBike,
+  steerMultiBike,
+  stepBikeRace,
+  stepMultiBikeRace,
+  SUPERBIKES,
+  triggerBikeNitro,
+} from '../src/games/bikeRace';
 import {
   CAR_MODELS,
   type CarRaceState,
@@ -160,5 +170,35 @@ describe('car race', () => {
     }
     expect(s.lives).toBe(START_LIVES);
     expect(s.overtakes).toBeGreaterThan(100);
+  });
+});
+
+describe('multi-bike superbike championship', () => {
+  it('creates 6 unique superbikes with 5 live rivals on the 4-lane track', () => {
+    expect(new Set(SUPERBIKES.map(b => b.id)).size).toBe(6);
+    const race = createMultiBikeRace('ducati');
+    expect(race.rivals).toHaveLength(5);
+    expect(race.lives).toBe(3);
+    expect(race.nitroCharges).toBe(2);
+  });
+
+  it('steers smoothly, triggers nitro shield, and overtakes rivals', () => {
+    let s = createMultiBikeRace('ninja');
+    s = steerMultiBike(s, 1);
+    expect(s.targetLane).toBe(2);
+    s = triggerBikeNitro(s);
+    expect(s.nitroCharges).toBe(1);
+    expect(s.nitroLeft).toBeGreaterThan(0);
+
+    for (let i = 0; i < 60; i += 1) {
+      s = stepMultiBikeRace(s, 1 / 60, () => 0.9);
+    }
+    expect(s.speedKmh).toBeGreaterThan(300);
+
+    for (let i = 0; i < 60 * 5; i += 1) {
+      s = stepMultiBikeRace(s, 1 / 60, () => 0.9);
+    }
+    expect(s.distance).toBeGreaterThan(4);
+    expect(s.overtakes).toBeGreaterThan(0);
   });
 });

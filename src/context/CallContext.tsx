@@ -1,6 +1,6 @@
 import notifee, { EventType } from '@notifee/react-native';
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { Alert, AppState } from 'react-native';
+import { Alert, AppState, NativeModules, Platform } from 'react-native';
 import RNCallKeep from 'react-native-callkeep';
 import { ENV } from '../config/env';
 import { navigateTo, navigationRef, replaceTo } from '../navigation/navigationRef';
@@ -117,6 +117,9 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       // After the refs are cleared, so the resulting endCall event is ignored
       endNativeCall(callId);
+      if (Platform.OS === 'android') {
+        NativeModules.CallBridgeModule?.stopIncomingAlert?.();
+      }
       await clearPendingCallAction().catch(() => {});
       await dismissIncomingCallAlert(callId);
       await stopOngoingCallNotification(callId);
@@ -167,6 +170,9 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({ children
         routeToCallScreen(meta, true);
         markNativeCallActive(callId);
 
+        if (Platform.OS === 'android') {
+          NativeModules.CallBridgeModule?.stopIncomingAlert?.();
+        }
         await clearPendingCallAction().catch(() => {});
         await dismissIncomingCallAlert(callId);
         await startOngoingCallNotification(callId, meta.peerName, meta.callType);
@@ -257,6 +263,30 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const checkPending = async () => {
       if (!profile) {
         return;
+      }
+      if (Platform.OS === 'android' && NativeModules.CallBridgeModule?.consumePendingCallAction) {
+        try {
+          const rawNative = await NativeModules.CallBridgeModule.consumePendingCallAction();
+          if (rawNative) {
+            const parsedNative = JSON.parse(rawNative) as {
+              action?: 'incoming' | 'accept';
+              receivedAt?: number;
+              payload?: IncomingCallPayload;
+            };
+            if (
+              parsedNative?.payload?.callId &&
+              Date.now() - Number(parsedNative.receivedAt || 0) < 65_000
+            ) {
+              await handleIncomingPayload(
+                parsedNative.payload,
+                parsedNative.action === 'accept',
+              );
+              return;
+            }
+          }
+        } catch {
+          // Fallback to Notifee queue
+        }
       }
       const pending = await consumePendingCallAction();
       if (pending) {

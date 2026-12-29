@@ -54,12 +54,13 @@ export const UpdateProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const updateRef = useRef<UpdateInfo | null>(null);
   const lastCheckRef = useRef(0);
   const waitingForPermissionRef = useRef(false);
+  const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const snoozedRef = useRef({ versionCode: 0, until: 0 });
   updateRef.current = update;
 
-  const check = useCallback(async (manual: boolean) => {
+  const check = useCallback(async (manual: boolean): Promise<boolean> => {
     if (updateRef.current) {
-      return;
+      return false;
     }
     lastCheckRef.current = Date.now();
     if (manual) {
@@ -68,24 +69,24 @@ export const UpdateProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     try {
       const app = await getAppInfo();
       if (!app) {
-        return;
+        return false;
       }
       setVersionName(app.versionName);
       if (!app.updateRepo) {
         if (manual) {
           Alert.alert('Updates Unavailable', 'This build was not published from GitHub.');
         }
-        return;
+        return false;
       }
       const found = await fetchAvailableUpdate(app);
       // Another check may have opened the dialog in the meantime
       if (updateRef.current) {
-        return;
+        return false;
       }
       if (found) {
         const snoozed = snoozedRef.current;
         if (!manual && found.versionCode === snoozed.versionCode && Date.now() < snoozed.until) {
-          return;
+          return false;
         }
         setPhase('available');
         setError(null);
@@ -93,11 +94,13 @@ export const UpdateProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       } else if (manual) {
         Alert.alert('Up to Date', `You have the latest version (${app.versionName}).`);
       }
+      return false;
     } catch (err) {
       // Automatic checks stay silent, e.g. when the phone is offline
       if (manual) {
         Alert.alert('Update Check Failed', errorMessage(err));
       }
+      return true;
     } finally {
       if (manual) {
         setChecking(false);
@@ -134,7 +137,17 @@ export const UpdateProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   }, []);
 
   useEffect(() => {
-    check(false);
+    let mounted = true;
+    check(false).then(hadError => {
+      if (hadError && mounted && !retryTimerRef.current) {
+        retryTimerRef.current = setTimeout(() => {
+          retryTimerRef.current = null;
+          if (mounted && AppState.currentState === 'active') {
+            check(false);
+          }
+        }, 4000);
+      }
+    });
     const sub = AppState.addEventListener('change', state => {
       if (state !== 'active') {
         return;
@@ -146,7 +159,7 @@ export const UpdateProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             if (allowed) {
               startUpdate();
             } else {
-              setError('Allow NEXORA to install apps, then tap Update again.');
+              setError('Allow NEXORA to install apps, then tap Update Now again.');
             }
           })
           .catch(() => {});
@@ -160,12 +173,19 @@ export const UpdateProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       }
     }, RECHECK_INTERVAL_MS);
     return () => {
+      mounted = false;
+      if (retryTimerRef.current) {
+        clearTimeout(retryTimerRef.current);
+        retryTimerRef.current = null;
+      }
       sub.remove();
       clearInterval(timer);
     };
   }, [check, startUpdate]);
 
-  const checkForUpdate = useCallback(() => check(true), [check]);
+  const checkForUpdate = useCallback(async () => {
+    await check(true);
+  }, [check]);
 
   const dismiss = () => {
     if (phase !== 'downloading') {
@@ -223,7 +243,9 @@ export const UpdateProvider: React.FC<{ children: React.ReactNode }> = ({ childr
                   <Text style={styles.laterText}>Later</Text>
                 </TouchableOpacity>
                 <TouchableOpacity onPress={handlePrimary} style={styles.updateBtn}>
-                  <Text style={styles.updateText}>{phase === 'ready' ? 'Install' : 'Update'}</Text>
+                  <Text style={styles.updateText}>
+                    {phase === 'ready' ? 'Install Now' : 'Update Now'}
+                  </Text>
                 </TouchableOpacity>
               </View>
             )}

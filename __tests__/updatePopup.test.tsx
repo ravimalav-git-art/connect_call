@@ -61,6 +61,24 @@ afterEach(async () => {
   jest.useRealTimers();
 });
 
+test('shows Update Now option immediately when an update exists at open', async () => {
+  fetchMock.mockResolvedValueOnce(release(105));
+  let launchTree!: renderer.ReactTestRenderer;
+  await act(async () => {
+    launchTree = renderer.create(
+      <UpdateProvider>
+        <Text>App</Text>
+      </UpdateProvider>,
+    );
+  });
+  const launchTexts = launchTree.root
+    .findAllByType(Text)
+    .map(t => [t.props.children].flat().join(''));
+  expect(launchTexts).toContain('Update Available');
+  expect(launchTexts).toContain('Update Now');
+  await act(async () => launchTree.unmount());
+});
+
 test('shows a release published while the app is open', async () => {
   expect(isOpen()).toBe(false);
   fetchMock.mockResolvedValue(release(105));

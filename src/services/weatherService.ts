@@ -245,18 +245,25 @@ export function askLocationOnFirstRun(): Promise<void> {
     }
     const granted = await requestLocationPermission();
     await AsyncStorage.setItem(LOCATION_ASKED_KEY, '1');
-    if (granted && Platform.OS === 'android' && !(await isDeviceLocationEnabled())) {
-      Alert.alert('Turn On Location', 'Turn on phone location to see the weather where you are.', [
-        { text: 'Not Now', style: 'cancel' },
-        {
-          text: 'Turn On',
-          onPress: () => {
-            Linking.sendIntent('android.settings.LOCATION_SOURCE_SETTINGS').catch(() =>
-              Linking.openSettings(),
-            );
+    if (granted && Platform.OS === 'android') {
+      const enabled = await isDeviceLocationEnabled();
+      if (!enabled) {
+        Alert.alert('Turn On Location', 'Turn on phone location to see the weather where you are.', [
+          { text: 'Not Now', style: 'cancel' },
+          {
+            text: 'Turn On',
+            onPress: () => {
+              Linking.sendIntent('android.settings.LOCATION_SOURCE_SETTINGS').catch(() =>
+                Linking.openSettings(),
+              );
+            },
           },
-        },
-      ]);
+        ]);
+      } else if (NativeModules.LocationModule?.getCurrentLocation) {
+        detectCurrentLocationCity(false)
+          .then(city => fetchLiveWeather(city))
+          .catch(() => {});
+      }
     }
   })().catch(() => {});
   return firstRunAsk;
